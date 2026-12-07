@@ -1,0 +1,47 @@
+{
+  "id": "workforce-identity",
+  "title": "Workforce Identity & Zero Standing Privilege",
+  "domainLabel": "Workforce Identity & Continuity",
+  "description": "Enforce SCIM 2.0 JML & OPA/Rego Separation of Duties (SOD-FIN-001), 15m Cloud KMS JIT elevation, OpenID CAEP Universal Logout, real Cloudflare R2 Object Lock WORM immutability, and 2-of-2 FIDO2 break-glass quorum.",
+  "repo": "c2pig/0trust-workforce-identity",
+  "routePath": "/workforce-identity",
+  "apiPrefix": "/api/workforce-identity",
+  "standaloneUrl": "https://new-lab.0trust.dev/workforce-identity",
+  "localDevPort": 5186,
+  "archetype": "A+B",
+  "seats": [
+    {
+      "id": "fincore-sre",
+      "persona": "Maya Lin / Marcus Chen / Alex Rivera",
+      "roleLabel": "Op/Eng · FinCore Treasury ERP & SRE Failover",
+      "appLabel": "FinCore ERP & SRE Task Screen"
+    },
+    {
+      "id": "okta-itp-vault",
+      "persona": "CISO / IAM Lead",
+      "roleLabel": "Security Consultant (You)",
+      "appLabel": "Okta System Log / ITP & 2-of-2 Break-Glass Vault"
+    }
+  ],
+  "apiEndpoints": [
+    "/api/workforce-identity/state",
+    "/api/workforce-identity/action",
+    "/api/workforce-identity/policy",
+    "/api/workforce-identity/caep",
+    "/api/workforce-identity/webauthn/options",
+    "/api/workforce-identity/webauthn/verify",
+    "/api/workforce-identity/reset"
+  ],
+  "kvPrefixes": [
+    "lab:workforce:"
+  ],
+  "infraDependencies": [
+    "managed-infrastructure/modules/cloudflare-pages-lab",
+    "managed-infrastructure/modules/cloud-run-lab",
+    "0trust-lab-router (new-lab.0trust.dev/*)"
+  ],
+  "diagrams": {
+    "localArchitectureMd": "docs/ARCHITECTURE.md",
+    "zoominSvg": "docs/diagrams/workforce_identity_architecture.svg"
+  }
+}

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-label="Workbench 2 Workforce Identity and Zero Standing Privilege Architecture">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .plane { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 10; }
+      .plane-title { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .box { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.2; rx: 8; }
+      .box-blue { fill: #dbeafe; stroke: #2563eb; stroke-width: 1.5; rx: 8; }
+      .box-emerald { fill: #d1fae5; stroke: #059669; stroke-width: 1.5; rx: 8; }
+      .box-dark { fill: #0f172a; stroke: #334155; stroke-width: 1.5; rx: 8; }
+      .label { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; fill: #475569; }
+      .label-w { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 700; fill: #f8fafc; }
+      .sub-w { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10.5px; fill: #94a3b8; }
+      .arrow { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#m); }
+    </style>
+    <marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+    </marker>
+  </defs>
+  <rect class="bg" width="1120" height="620" />
+
+  <!-- Plane 1: Edge -->
+  <rect class="plane" x="24" y="20" width="1072" height="120" />
+  <text class="plane-title" x="40" y="44">Plane 1 · Edge Zero Trust Front Door (new-lab.0trust.dev/workforce-identity)</text>
+  <rect class="box-dark" x="44" y="60" width="380" height="64" />
+  <text class="label-w" x="60" y="84">0trust-lab-router (Cloudflare Worker)</text>
+  <text class="sub-w" x="60" y="104">CF Access RS256 + X-Verified-User-* + traceparent</text>
+
+  <rect class="box-blue" x="470" y="60" width="606" height="64" />
+  <text class="label" x="486" y="84">Cloudflare Pages: 0trust-workforce-identity (Adaptive Split-View)</text>
+  <text class="sub" x="486" y="104">Left: FinCore ERP + SRE Failover | Right: Okta ITP + 2-of-2 FIDO2 Vault</text>
+
+  <!-- Plane 2: Identity & PAM -->
+  <rect class="plane" x="24" y="164" width="1072" height="150" />
+  <text class="plane-title" x="40" y="188">Plane 2 · Identity, PAM &amp; Cryptographic Signing (Cloud Run min=0)</text>
+  <rect class="box-emerald" x="44" y="206" width="420" height="88" />
+  <text class="label" x="60" y="230">zerotrust-lab-workforce-identity</text>
+  <text class="sub" x="60" y="250">SCIM 2.0 Directory + OPA/Rego WASM (workforce_sod.wasm)</text>
+  <text class="sub" x="60" y="268">15m JIT PAM Broker + /api/workforce-identity/*</text>
+
+  <rect class="box" x="490" y="206" width="280" height="88" />
+  <text class="label" x="506" y="230">GCP Cloud KMS (ECDSA P-256)</text>
+  <text class="sub" x="506" y="250">Signs 15m JIT JWTs</text>
+  <text class="sub" x="506" y="268">+ OpenID CAEP session-revoked SETs</text>
+
+  <rect class="box" x="796" y="206" width="280" height="88" />
+  <text class="label" x="812" y="230">WebAuthn FIDO2 Verifier</text>
+  <text class="sub" x="812" y="250">@simplewebauthn/server</text>
+  <text class="sub" x="812" y="268">2-of-2 SRE (1/2) + CISO (2/2) Quorum</text>
+
+  <!-- Plane 3: Downstream Protected Resources -->
+  <rect class="plane" x="24" y="338" width="1072" height="130" />
+  <text class="plane-title" x="40" y="362">Plane 3 · Downstream Protected Resources (Real Enforcement)</text>
+  <rect class="box-dark" x="44" y="380" width="500" height="72" />
+  <text class="label-w" x="60" y="404">zerotrust-fincore-erp (IAM-Locked · roles/run.invoker)</text>
+  <text class="sub-w" x="60" y="424">Verifies KMS JIT JWT + CAEP revocations (SG 200 / DE 401)</text>
+
+  <rect class="box-emerald" x="570" y="380" width="506" height="72" />
+  <text class="label" x="586" y="404">Cloudflare R2 Bucket (COMPLIANCE Object Lock)</text>
+  <text class="sub" x="586" y="424">Defeats ransomware DeleteObject with HTTP 403 R2_IMMUTABILITY_HELD</text>
+
+  <!-- Plane 4: State & Observability -->
+  <rect class="plane" x="24" y="492" width="1072" height="104" />
+  <text class="plane-title" x="40" y="516">Plane 4 · Per-Session State &amp; Observability</text>
+  <rect class="box" x="44" y="532" width="500" height="48" />
+  <text class="label" x="60" y="554">Firestore Native (lab:workforce:&lt;sid&gt; · 1h TTL)</text>
+  <text class="sub" x="60" y="570">SCIM, JIT, caep_revocations, 2-of-2 quorum &amp; audit_log</text>
+
+  <rect class="box" x="570" y="532" width="506" height="48" />
+  <text class="label" x="586" y="554">Grafana Cloud OTLP (/v1/traces &amp; /v1/logs)</text>
+  <text class="sub" x="586" y="570">End-to-end W3C traceparent spans across Edge &amp; Cloud Run</text>
+
+  <!-- Connectors -->
+  <path class="arrow" d="M 424 92 L 470 92" />
+  <path class="arrow" d="M 234 124 L 234 206" />
+  <path class="arrow" d="M 254 294 L 254 380" />
+  <path class="arrow" d="M 464 250 L 490 250" />
+  <path class="arrow" d="M 770 250 L 796 250" />
+  <path class="arrow" d="M 420 294 L 680 380" />
+  <path class="arrow" d="M 254 452 L 254 532" />
+</svg>

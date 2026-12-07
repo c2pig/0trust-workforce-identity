@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-server/
+dist-fincore-erp/
+.env
+.env.*
+!.env.example
+.terraform/
+*.tfstate
+*.tfstate.*
+.0trust-dev/
