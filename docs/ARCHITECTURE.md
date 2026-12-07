@@ -1,0 +1,21 @@
+# Workbench 2 · Workforce Identity & Zero Standing Privilege (`c2pig/0trust-workforce-identity`)
+
+> **Route:** `https://new-lab.0trust.dev/workforce-identity`  
+> **Consolidates:** Legacy Lab 1 (`workforce-journey`) + Legacy Lab 9 (`resilience-tabletop`)  
+> **Diagram:** [`docs/diagrams/workforce_identity_architecture.svg`](diagrams/workforce_identity_architecture.svg)
+
+## Architecture Overview
+
+1. **Plane 1 · Edge Zero Trust Front Door:** `0trust-lab-router` enforces Cloudflare Access (`Okta temp-security-pass`, `X-Verified-User-*`), injects W3C `traceparent`, and routes `/workforce-identity` to Cloudflare Pages (`0trust-workforce-identity.pages.dev`) and `/api/workforce-identity/*` to Cloud Run (`zerotrust-lab-workforce-identity`).
+2. **Plane 2 · Identity, PAM & Cryptographic Signing:** `zerotrust-lab-workforce-identity` (`min_instance_count = 0`) runs SCIM 2.0 Directory state, OPA/Rego WASM (`policies/workforce_sod.wasm` — `SOD-FIN-001`, `ZSP-001`, `CAEP-001`, `QUORUM-001`), 15-minute JIT PAM broker, GCP Cloud KMS ECDSA P-256 signing for JIT JWTs & OpenID CAEP `session-revoked` SETs, and `@simplewebauthn/server` FIDO2 2-of-2 verification.
+3. **Plane 3 · Downstream Protected Resources (Real Enforcement):**
+   - `zerotrust-fincore-erp` (IAM-locked exclusively to `sa-lab-workforce-identity`, `min_instance_count = 0`): verifies KMS JIT JWTs + Firestore CAEP revocations.
+   - Cloudflare R2 Bucket (`0trust-workforce-worm-backups`, `COMPLIANCE` Object Lock): defeats ransomware `DeleteObject` probes with `403 R2_IMMUTABILITY_HELD`.
+4. **Plane 4 · State & Observability:** Firestore Native (`lab:workforce:<sid>`, 1h TTL) + Grafana Cloud OTLP (`/v1/traces` & `/v1/logs`).
+
+## Dual-Assertion Missions (Broken-by-Default)
+
+- **M1 · Zero Standing Privilege & SoD:** Standing admin export (`403`) & self-approval (`403 SOD_SELF_APPROVAL_DENIED`) blocked **AND** Marcus Chen's Manager-approved 15m JIT token lets Maya Lin complete a Singapore export (`200 OK`).
+- **M2 · Impossible Travel → CAEP Universal Logout:** Frankfurt (`DE`) replay triggers anomaly → SecOps fires signed OpenID CAEP `session-revoked` SET (`401`) **AND** Marcus Chen's unaffected SG session stays active (`200 OK`).
+- **M3 · Ransomware Backup Immutability (Real R2 WORM):** Adversary delete probe hits R2 Object Lock `COMPLIANCE` (`403 R2_IMMUTABILITY_HELD`) **AND** golden snapshot RPO stays `0 min`.
+- **M4 · Out-of-Band 2-of-2 Break-Glass Quorum:** Unilateral break-glass fails (`403`) **AND** independent SRE (1/2) + CISO FIDO2 (2/2) co-signatures unlock warm-standby failover (`200 OK`).
