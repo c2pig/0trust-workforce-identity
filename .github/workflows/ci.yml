@@ -51,9 +51,9 @@ jobs:
           npm --prefix .0trust-dev ci --no-audit --no-fund
           npm --prefix .0trust-dev run build:packages
           mkdir -p /tmp/wa && npm --prefix /tmp/wa install --no-save @simplewebauthn/server@^13.1.2
-          cp -rL .0trust-dev/node_modules "$PWD/node_modules"
-          cp -rn /tmp/wa/node_modules/* "$PWD/node_modules/" || true
+          cp -rn /tmp/wa/node_modules/* "$PWD/.0trust-dev/node_modules/" || true
           rm -rf /tmp/wa
+          ln -s "$PWD/.0trust-dev/node_modules" "$PWD/node_modules"
 
       - name: Typecheck
         run: npm run typecheck
