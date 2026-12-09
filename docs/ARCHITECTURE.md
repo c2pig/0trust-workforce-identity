@@ -9,7 +9,7 @@
 1. **Plane 1 · Edge Zero Trust Front Door:** `0trust-lab-router` enforces Cloudflare Access (`Okta temp-security-pass`, `X-Verified-User-*`), injects W3C `traceparent`, and routes `/workforce-identity` to Cloudflare Pages (`0trust-workforce-identity.pages.dev`) and `/api/workforce-identity/*` to Cloud Run (`zerotrust-lab-workforce-identity`).
 2. **Plane 2 · Identity, PAM & Cryptographic Signing:** `zerotrust-lab-workforce-identity` (`min_instance_count = 0`) runs SCIM 2.0 Directory state, OPA/Rego WASM (`policies/workforce_sod.wasm` — `SOD-FIN-001`, `ZSP-001`, `CAEP-001`, `QUORUM-001`), 15-minute JIT PAM broker, GCP Cloud KMS ECDSA P-256 signing for JIT JWTs & OpenID CAEP `session-revoked` SETs, and `@simplewebauthn/server` FIDO2 2-of-2 verification.
 3. **Plane 3 · Downstream Protected Resources (Real Enforcement):**
-   - `zerotrust-fincore-erp` (IAM-locked exclusively to `sa-lab-workforce-identity`, `min_instance_count = 0`): verifies KMS JIT JWTs + Firestore CAEP revocations.
+   - `zerotrust-fincore-erp` (IAM-locked exclusively to `sa-lab-workforce-identity`, `min_instance_count = 0`): a demo resource that checks the JIT JWT with keys and a revocation flag supplied by the calling API. It does not read KMS or Firestore itself.
    - Cloudflare R2 Bucket (`0trust-workforce-worm-backups`, 1-day bucket lock rule, removable by an account admin): blocks object delete and overwrite. The API's delete probe returns `403 R2_IMMUTABILITY_HELD` from its sandbox fallback until R2 credentials are provided, so it does not yet exercise this bucket.
 4. **Plane 4 · State & Observability:** Firestore Native (`lab:workforce:<sid>`, 1h TTL) + Grafana Cloud OTLP (`/v1/traces` & `/v1/logs`).
 
@@ -19,3 +19,7 @@
 - **M2 · Impossible Travel → CAEP Universal Logout:** Frankfurt (`DE`) replay triggers anomaly → SecOps fires signed OpenID CAEP `session-revoked` SET (`401`) **AND** Marcus Chen's unaffected SG session stays active (`200 OK`).
 - **M3 · Ransomware Backup Immutability (R2 WORM, sandbox fallback):** Adversary delete probe hits simulated R2 Object Lock `COMPLIANCE` (`403 R2_IMMUTABILITY_HELD`) **AND** golden snapshot RPO stays `0 min`.
 - **M4 · Out-of-Band 2-of-2 Break-Glass Quorum:** Unilateral break-glass fails (`403`) **AND** independent SRE (1/2) + CISO FIDO2 (2/2) co-signatures unlock warm-standby failover (`200 OK`).
+
+## Fallbacks
+
+A successful response does not prove the real dependency was used: token signing, the downstream ERP check and the R2 delete probe each have an in-process sandbox fallback.
