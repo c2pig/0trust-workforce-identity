@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { MemoryStateStore } from '@c2pig/lab-runtime';
 import { createCloudRunApp } from '../server/app.ts';
+import { createJwksProvider, evaluateFinCoreExport } from '../services/fincore-erp/app.ts';
 import { WorkforceKmsCryptoService, verifyJitJwtWithJwks } from '../services/shared/kmsCrypto.ts';
 import { evaluateWorkforceOpaWasm } from '../services/shared/opaWasm.ts';
 import { executeR2WormDeleteProbe } from '../services/shared/r2Worm.ts';
@@ -417,5 +418,46 @@ describe('Workbench 2 · Workforce Identity & Zero Standing Privilege', () => {
     });
     const body = (await res.json()) as { rpId: string };
     assert.equal(body.rpId, '0trust.dev');
+  });
+
+  it('production KMS never falls back to a local key', async () => {
+    await assert.rejects(
+      new WorkforceKmsCryptoService({ ENVIRONMENT: 'production' }).getJwks(),
+      /KMS_KEY_VERSION_NOT_CONFIGURED/
+    );
+    await assert.rejects(
+      new WorkforceKmsCryptoService({
+        ENVIRONMENT: 'production',
+        GCP_KMS_KEY_VERSION: 'projects/p/locations/l/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1',
+        KMS_SANDBOX_FALLBACK: 'true'
+      }).getJwks(),
+      /KMS_SANDBOX_FORBIDDEN_IN_PRODUCTION/
+    );
+  });
+
+  it('fincore-erp in production ignores request-supplied keys and fails closed', async () => {
+    const kms = new WorkforceKmsCryptoService({ KMS_SANDBOX_FALLBACK: 'true' });
+    const { jwks } = await kms.getJwks();
+    const signed = await kms.signJitJwt({
+      sub: 'maya.lin@fincore.example',
+      approver: 'marcus.chen@fincore.example',
+      scope: 'fincore:export',
+      sessionId: 'sess_erp_prod'
+    });
+    const req = {
+      sessionId: 'sess_erp_prod',
+      userId: 'maya.lin',
+      authMode: 'JIT_JWT' as const,
+      jitJwt: signed.jwt,
+      jwks,
+      location: 'SG'
+    };
+
+    const open = await evaluateFinCoreExport(req, createJwksProvider({}));
+    assert.equal(open.status, 200);
+
+    const prod = await evaluateFinCoreExport(req, createJwksProvider({ ENVIRONMENT: 'production' }));
+    assert.equal(prod.status, 503);
+    assert.equal(prod.code, 'KMS_KEY_UNAVAILABLE');
   });
 });
