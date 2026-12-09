@@ -3,6 +3,7 @@ import {
   parseHardenedJsonRequest,
   parseOrCreateTraceparent
 } from '@c2pig/lab-runtime';
+import { buildDecisionEvent, emitDecisionEvent } from '../../services/telemetry/decisionEvent.ts';
 import {
   WORKFORCE_ACTIONS,
   WORKFORCE_USERS,
@@ -42,6 +43,10 @@ export async function onRequestPost({
     traceparent: trace.traceparent
   });
 
+  emitDecisionEvent(
+    buildDecisionEvent({ type: 'workforce.action', system: 'workforce-identity', action: 'action', sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
+    typeof process !== 'undefined' ? process.env : {}
+  );
   return Response.json(result, {
     status: result.httpStatus,
     headers: {
