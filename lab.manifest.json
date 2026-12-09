@@ -6,7 +6,7 @@
   "repo": "c2pig/0trust-workforce-identity",
   "routePath": "/workforce-identity",
   "apiPrefix": "/api/workforce-identity",
-  "standaloneUrl": "https://new-lab.0trust.dev/workforce-identity",
+  "standaloneUrl": "https://lab.0trust.dev/workforce-identity",
   "localDevPort": 5186,
   "archetype": "A+B",
   "seats": [
@@ -38,7 +38,7 @@
   "infraDependencies": [
     "managed-infrastructure/modules/cloudflare-pages-lab",
     "managed-infrastructure/modules/cloud-run-lab",
-    "0trust-lab-router (new-lab.0trust.dev/*)"
+    "0trust-lab-router (lab.0trust.dev/*)"
   ],
   "diagrams": {
     "localArchitectureMd": "docs/ARCHITECTURE.md",

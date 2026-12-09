@@ -23,7 +23,7 @@ export interface WebAuthnSessionChallenge {
 }
 
 export function resolveRpId(hostHeader?: string): string {
-  if (!hostHeader) return 'new-lab.0trust.dev';
+  if (!hostHeader) return 'lab.0trust.dev';
   const hostname = hostHeader.split(':')[0].trim().toLowerCase();
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
     return hostname;
@@ -42,7 +42,7 @@ export function resolveOrigin(originHeader?: string, hostHeader?: string): strin
   if (rpId === 'localhost' || rpId === '127.0.0.1') {
     return `http://${rpId}:5186`;
   }
-  return 'https://new-lab.0trust.dev';
+  return 'https://lab.0trust.dev';
 }
 
 export async function createBreakGlassRegistrationOptions(params: {
