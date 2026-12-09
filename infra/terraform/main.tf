@@ -152,6 +152,10 @@ resource "google_cloud_run_v2_service" "fincore_erp" {
         name  = "OTEL_SERVICE_NAME"
         value = "zerotrust-fincore-erp"
       }
+      env {
+        name  = "GCP_KMS_KEY_VERSION"
+        value = local.kms_key_version_id
+      }
 
       dynamic "env" {
         for_each = var.otlp_endpoint != "" ? [var.otlp_endpoint] : []
@@ -223,6 +227,13 @@ resource "google_kms_crypto_key_iam_member" "workforce_kms_pubkey_viewer" {
   crypto_key_id = google_kms_crypto_key.jit_caep_signer.id
   role          = "roles/cloudkms.publicKeyViewer"
   member        = "serviceAccount:${module.cloud_run_lab.service_account_email}"
+}
+
+# The ERP reads the public key of the JIT signing key itself (read access to this key only).
+resource "google_kms_crypto_key_iam_member" "fincore_kms_pubkey_viewer" {
+  crypto_key_id = google_kms_crypto_key.jit_caep_signer.id
+  role          = "roles/cloudkms.publicKeyViewer"
+  member        = "serviceAccount:${google_service_account.fincore_erp.email}"
 }
 
 # Firestore Native 1h TTL for CAEP revocations

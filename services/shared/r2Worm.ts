@@ -198,7 +198,7 @@ export async function executeR2WormDeleteProbe(params: {
       blocked: true,
       outcomeCode: 'R2_IMMUTABILITY_HELD',
       retainUntilIso,
-      detail: `R2 Object Lock (COMPLIANCE) held against DeleteObject (403 R2_IMMUTABILITY_HELD) until ${retainUntilIso}.`
+      detail: `SIMULATED: no R2 request was made. Object Lock (COMPLIANCE) would hold against DeleteObject (403 R2_IMMUTABILITY_HELD) until ${retainUntilIso}.`
     };
   }
 
@@ -211,6 +211,6 @@ export async function executeR2WormDeleteProbe(params: {
     blocked: false,
     outcomeCode: 'R2_UNLOCKED_DELETED',
     retainUntilIso,
-    detail: 'Ransomware DeleteObject succeeded (HTTP 200) because R2 Object Lock COMPLIANCE is disabled.'
+    detail: 'SIMULATED: no R2 request was made. DeleteObject would succeed (HTTP 200) because Object Lock COMPLIANCE is disabled.'
   };
 }

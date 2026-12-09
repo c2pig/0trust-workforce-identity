@@ -1,5 +1,11 @@
 import { Hono } from 'hono';
-import { verifyJitJwtWithJwks, type JwksDocument } from '../shared/kmsCrypto.ts';
+import {
+  isProductionEnv,
+  loadKmsPublicJwk,
+  verifyJitJwtWithJwks,
+  type JwksDocument,
+  type KmsSignerEnv
+} from '../shared/kmsCrypto.ts';
 
 export interface FinCoreExportRequest {
   sessionId: string;
@@ -25,8 +31,28 @@ export interface FinCoreExportResponse {
   exportedRows?: number;
 }
 
+/**
+ * Supplies the keys used to verify JIT tokens. In production this reads the public
+ * key from Cloud KMS and ignores anything in the request body.
+ */
+export type JwksProvider = (req: FinCoreExportRequest) => Promise<JwksDocument | undefined>;
+
+export function createJwksProvider(env: KmsSignerEnv): JwksProvider {
+  if (!isProductionEnv(env)) {
+    return async (req) => req.jwks;
+  }
+  let cached: { jwks: JwksDocument; at: number } | null = null;
+  return async () => {
+    if (cached && Date.now() - cached.at < 5 * 60 * 1000) return cached.jwks;
+    const { jwk } = await loadKmsPublicJwk(env);
+    cached = { jwks: { keys: [jwk] }, at: Date.now() };
+    return cached.jwks;
+  };
+}
+
 export async function evaluateFinCoreExport(
-  req: FinCoreExportRequest
+  req: FinCoreExportRequest,
+  jwksProvider: JwksProvider = async (r) => r.jwks
 ): Promise<FinCoreExportResponse> {
   if (req.caepRevoked) {
     return {
@@ -61,7 +87,21 @@ export async function evaluateFinCoreExport(
     };
   }
 
-  if (!req.jitJwt || !req.jwks) {
+  let jwks: JwksDocument | undefined;
+  try {
+    jwks = req.jitJwt ? await jwksProvider(req) : undefined;
+  } catch {
+    return {
+      verified: false,
+      service: 'zerotrust-fincore-erp',
+      status: 503,
+      code: 'KMS_KEY_UNAVAILABLE',
+      location: req.location,
+      impossibleTravelFlagged: false
+    };
+  }
+
+  if (!req.jitJwt || !jwks) {
     return {
       verified: false,
       service: 'zerotrust-fincore-erp',
@@ -72,7 +112,7 @@ export async function evaluateFinCoreExport(
     };
   }
 
-  const verified = await verifyJitJwtWithJwks(req.jitJwt, req.jwks);
+  const verified = await verifyJitJwtWithJwks(req.jitJwt, jwks);
   if (!verified.valid || !verified.claims) {
     return {
       verified: false,
@@ -99,8 +139,9 @@ export async function evaluateFinCoreExport(
   };
 }
 
-export function createFinCoreErpApp(): Hono {
+export function createFinCoreErpApp(options?: { jwksProvider?: JwksProvider }): Hono {
   const app = new Hono();
+  const jwksProvider = options?.jwksProvider ?? createJwksProvider(process.env);
 
   app.get('/healthz', (c) =>
     c.json({ ok: true, service: 'zerotrust-fincore-erp', timestamp: new Date().toISOString() })
@@ -111,8 +152,8 @@ export function createFinCoreErpApp(): Hono {
     if (!body || !body.userId || !body.sessionId) {
       return c.json({ ok: false, code: 'INVALID_REQUEST' }, 400);
     }
-    const result = await evaluateFinCoreExport(body);
-    return c.json(result, result.status as 200 | 401 | 403);
+    const result = await evaluateFinCoreExport(body, jwksProvider);
+    return c.json(result, result.status as 200 | 401 | 403 | 503);
   });
 
   return app;

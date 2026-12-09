@@ -11,9 +11,9 @@ import {
   type WorkforceTelemetryEvent,
   type WorkforceUserId
 } from '../../src/contracts/workforceContract.ts';
-import { evaluateFinCoreExport } from '../../services/fincore-erp/app.ts';
+import { evaluateFinCoreExport, type FinCoreExportResponse } from '../../services/fincore-erp/app.ts';
 import { getGcpIdentityToken } from '../../services/shared/gcpIdentity.ts';
-import { WorkforceKmsCryptoService } from '../../services/shared/kmsCrypto.ts';
+import { isProductionEnv, WorkforceKmsCryptoService } from '../../services/shared/kmsCrypto.ts';
 import { evaluateWorkforceOpaWasm } from '../../services/shared/opaWasm.ts';
 import { executeR2WormDeleteProbe } from '../../services/shared/r2Worm.ts';
 import {
@@ -249,7 +249,9 @@ export class WorkforceIdentityEngine {
     caepRevoked: boolean;
     zeroStandingPrivilege: boolean;
   }) {
-    const { jwks } = await this.kms.getJwks();
+    const production = isProductionEnv(process.env);
+    // In production the ERP loads its own verification key; nothing key-related is sent.
+    const jwks = production ? undefined : (await this.kms.getJwks()).jwks;
     const payload = {
       sessionId: params.sessionId,
       userId: params.userId,
@@ -262,6 +264,17 @@ export class WorkforceIdentityEngine {
     };
 
     const erpUrl = process.env.FINCORE_ERP_URL?.trim();
+    const unavailable = (code: string): FinCoreExportResponse => ({
+      verified: false,
+      service: 'zerotrust-fincore-erp',
+      status: 502,
+      code,
+      location: params.location,
+      impossibleTravelFlagged: false
+    });
+    if (production && !erpUrl) {
+      return unavailable('FINCORE_ERP_NOT_CONFIGURED');
+    }
     if (erpUrl) {
       try {
         const idToken = await getGcpIdentityToken(erpUrl);
@@ -275,9 +288,15 @@ export class WorkforceIdentityEngine {
           signal: AbortSignal.timeout(4000)
         });
         const data = (await res.json()) as Awaited<ReturnType<typeof evaluateFinCoreExport>>;
+        if (production && data?.service !== 'zerotrust-fincore-erp') {
+          return unavailable('FINCORE_ERP_BAD_RESPONSE');
+        }
         return data;
       } catch {
-        // Fallback to in-process evaluator if downstream URL is unreachable
+        // Outside production only: fall back to the in-process evaluator.
+        if (production) {
+          return unavailable('FINCORE_ERP_UNREACHABLE');
+        }
       }
     }
 

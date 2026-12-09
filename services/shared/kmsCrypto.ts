@@ -55,6 +55,12 @@ export interface CaepSessionRevokedClaims {
 export interface KmsSignerEnv extends GcpAuthEnv {
   GCP_KMS_KEY_VERSION?: string;
   KMS_SANDBOX_FALLBACK?: string;
+  ENVIRONMENT?: string;
+}
+
+/** In production the service must use the real key; it never falls back to a local one. */
+export function isProductionEnv(env: { ENVIRONMENT?: string }): boolean {
+  return env.ENVIRONMENT?.trim().toLowerCase() === 'production';
 }
 
 const ISSUER = 'https://kms.workforce-identity.0trust.dev';
@@ -119,6 +125,50 @@ function pemToSpkiBytes(pem: string): Uint8Array<ArrayBuffer> {
   return toBufferSource(new Uint8Array(Buffer.from(body, 'base64')));
 }
 
+function kmsKidFromVersion(keyVersion: string): string {
+  return keyVersion.split('/').slice(-4).join(':');
+}
+
+/**
+ * Reads the public key straight from Cloud KMS. Throws on any failure and never
+ * returns a locally generated key.
+ */
+export async function loadKmsPublicJwk(
+  env: KmsSignerEnv
+): Promise<{ jwk: EcPublicJwk; key: CryptoKey }> {
+  const keyVersion = env.GCP_KMS_KEY_VERSION?.trim();
+  if (!keyVersion) throw new Error('KMS_KEY_VERSION_NOT_CONFIGURED');
+  const token = await getGcpAccessToken(env);
+  if (!token) throw new Error('KMS_ACCESS_TOKEN_UNAVAILABLE');
+  const res = await fetch(`https://cloudkms.googleapis.com/v1/${keyVersion}/publicKey`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(4000)
+  });
+  if (!res.ok) throw new Error(`KMS_PUBLIC_KEY_HTTP_${res.status}`);
+  const body = (await res.json()) as { pem?: string };
+  if (!body.pem) throw new Error('KMS_PUBLIC_KEY_MISSING');
+  const key = await crypto.subtle.importKey(
+    'spki',
+    pemToSpkiBytes(body.pem),
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    true,
+    ['verify']
+  );
+  const exported = await crypto.subtle.exportKey('jwk', key);
+  return {
+    key,
+    jwk: {
+      kty: 'EC',
+      crv: 'P-256',
+      alg: 'ES256',
+      use: 'sig',
+      kid: kmsKidFromVersion(keyVersion),
+      x: exported.x || '',
+      y: exported.y || ''
+    }
+  };
+}
+
 export class WorkforceKmsCryptoService {
   private readonly env: KmsSignerEnv;
   private mode: 'gcp-cloud-kms' | 'ephemeral-p256-sandbox' = 'ephemeral-p256-sandbox';
@@ -143,6 +193,16 @@ export class WorkforceKmsCryptoService {
   private async initialize(): Promise<void> {
     const keyVersion = this.env.GCP_KMS_KEY_VERSION?.trim();
     const forceSandbox = this.env.KMS_SANDBOX_FALLBACK === 'true';
+
+    if (isProductionEnv(this.env)) {
+      if (forceSandbox) throw new Error('KMS_SANDBOX_FORBIDDEN_IN_PRODUCTION');
+      const loaded = await loadKmsPublicJwk(this.env);
+      this.mode = 'gcp-cloud-kms';
+      this.kid = loaded.jwk.kid;
+      this.verifyKey = loaded.key;
+      this.publicJwk = loaded.jwk;
+      return;
+    }
 
     if (keyVersion && !forceSandbox) {
       const token = await getGcpAccessToken(this.env);
@@ -238,6 +298,10 @@ export class WorkforceKmsCryptoService {
       }
     }
 
+    if (isProductionEnv(this.env)) {
+      throw new Error('KMS_SIGN_FAILED_IN_PRODUCTION');
+    }
+
     if (!this.sandboxPrivateKey) {
       const pair = await crypto.subtle.generateKey(
         { name: 'ECDSA', namedCurve: 'P-256' },
@@ -266,6 +330,11 @@ export class WorkforceKmsCryptoService {
       data
     );
     return new Uint8Array(sig);
+  }
+
+  /** True when this instance is signing with the real Cloud KMS key. */
+  get usesRealKms(): boolean {
+    return this.mode === 'gcp-cloud-kms';
   }
 
   async getJwks(): Promise<{

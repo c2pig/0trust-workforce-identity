@@ -9,7 +9,7 @@
 1. **Plane 1 · Edge Zero Trust Front Door:** `0trust-lab-router` enforces Cloudflare Access (`Okta temp-security-pass`, `X-Verified-User-*`), injects W3C `traceparent`, and routes `/workforce-identity` to Cloudflare Pages (`0trust-workforce-identity.pages.dev`) and `/api/workforce-identity/*` to Cloud Run (`zerotrust-lab-workforce-identity`).
 2. **Plane 2 · Identity, PAM & Cryptographic Signing:** `zerotrust-lab-workforce-identity` (`min_instance_count = 0`) runs SCIM 2.0 Directory state, OPA/Rego WASM (`policies/workforce_sod.wasm` — `SOD-FIN-001`, `ZSP-001`, `CAEP-001`, `QUORUM-001`), 15-minute JIT PAM broker, GCP Cloud KMS ECDSA P-256 signing for JIT JWTs & OpenID CAEP `session-revoked` SETs, and `@simplewebauthn/server` FIDO2 2-of-2 verification. The passkey relying party ID comes from the router's `x-forwarded-host`, falling back to `Host`.
 3. **Plane 3 · Downstream Protected Resources (Real Enforcement):**
-   - `zerotrust-fincore-erp` (IAM-locked exclusively to `sa-lab-workforce-identity`, `min_instance_count = 0`): a demo resource that checks the JIT JWT with keys and a revocation flag supplied by the calling API. It does not read KMS or Firestore itself.
+   - `zerotrust-fincore-erp` (IAM-locked exclusively to `sa-lab-workforce-identity`, `min_instance_count = 0`): a demo resource. In production it reads the JIT signing key's public key from Cloud KMS itself and ignores any key in the request; the revocation flag still comes from the calling API. It does not read Firestore.
    - Cloudflare R2 Bucket (`0trust-workforce-worm-backups`, 1-day bucket lock rule, removable by an account admin): blocks object delete and overwrite. The API's delete probe returns `403 R2_IMMUTABILITY_HELD` from its sandbox fallback until R2 credentials are provided, so it does not yet exercise this bucket.
 4. **Plane 4 · State & Observability:** Firestore Native (`lab:workforce:<sid>`, 1h TTL) + Grafana Cloud OTLP (`/v1/traces` & `/v1/logs`).
 
@@ -22,4 +22,4 @@
 
 ## Fallbacks
 
-A successful response does not prove the real dependency was used: token signing, the downstream ERP check and the R2 delete probe each have an in-process sandbox fallback.
+A successful response does not prove the real dependency was used: token signing, the downstream ERP check and the R2 delete probe have an in-process sandbox fallback outside production. In production, signing and the ERP call fail with an error instead of falling back, and the R2 probe is clearly marked as simulated.

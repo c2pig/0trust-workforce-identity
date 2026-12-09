@@ -54,7 +54,7 @@
   <text class="plane-title" x="40" y="362">Plane 3 · Downstream Protected Resources (Real Enforcement)</text>
   <rect class="box-dark" x="44" y="380" width="500" height="72" />
   <text class="label-w" x="60" y="404">zerotrust-fincore-erp (IAM-Locked · roles/run.invoker)</text>
-  <text class="sub-w" x="60" y="424">Checks JIT JWT with caller-supplied keys and revocation flag</text>
+  <text class="sub-w" x="60" y="424">Reads KMS public key itself; revocation flag from API</text>
 
   <rect class="box-emerald" x="570" y="380" width="506" height="72" />
   <text class="label" x="586" y="404">Cloudflare R2 Bucket (1-day lock rule)</text>
