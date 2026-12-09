@@ -193,8 +193,8 @@ describe('Workbench 2 · Workforce Identity & Zero Standing Privilege', () => {
   });
 
   it('@simplewebauthn/server verifies FIDO2 registration and authentication assertions', async () => {
-    const rpId = 'new-lab.0trust.dev';
-    const origin = 'https://new-lab.0trust.dev';
+    const rpId = 'lab.0trust.dev';
+    const origin = 'https://lab.0trust.dev';
     const virtual = await buildVirtualWebAuthnFlows(rpId, origin);
 
     const regOpts = await createBreakGlassRegistrationOptions({
@@ -349,7 +349,7 @@ describe('Workbench 2 · Workforce Identity & Zero Standing Privilege', () => {
     });
     assert.equal(m4Cust1.status, 202);
 
-    const virtual = await buildVirtualWebAuthnFlows('new-lab.0trust.dev', 'https://new-lab.0trust.dev');
+    const virtual = await buildVirtualWebAuthnFlows('lab.0trust.dev', 'https://lab.0trust.dev');
     const regOptRes = await app.request('/api/workforce-identity/webauthn/options', {
       method: 'POST',
       headers,
@@ -412,7 +412,7 @@ describe('Workbench 2 · Workforce Identity & Zero Standing Privilege', () => {
         'Content-Type': 'application/json',
         'X-Session-Id': 'sess_forwarded_host',
         Host: 'origin.example.run.app',
-        'X-Forwarded-Host': 'new-lab.0trust.dev'
+        'X-Forwarded-Host': 'lab.0trust.dev'
       },
       body: JSON.stringify({ session_id: 'sess_forwarded_host', mode: 'register', actorName: 'CISO' })
     });

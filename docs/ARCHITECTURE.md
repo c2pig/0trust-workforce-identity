@@ -1,6 +1,6 @@
 # Workbench 2 · Workforce Identity & Zero Standing Privilege (`c2pig/0trust-workforce-identity`)
 
-> **Route:** `https://new-lab.0trust.dev/workforce-identity`  
+> **Route:** `https://lab.0trust.dev/workforce-identity`  
 > **Consolidates:** Legacy Lab 1 (`workforce-journey`) + Legacy Lab 9 (`resilience-tabletop`)  
 > **Diagram:** [`docs/diagrams/workforce_identity_architecture.svg`](diagrams/workforce_identity_architecture.svg)
 
