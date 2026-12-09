@@ -23,3 +23,7 @@
 ## Fallbacks
 
 A successful response does not prove the real dependency was used: token signing, the downstream ERP check and the R2 delete probe have an in-process sandbox fallback outside production. In production, signing and the ERP call fail with an error instead of falling back, and the R2 probe is clearly marked as simulated.
+
+## Decision events (telemetry)
+
+On Cloud Run the main decision route writes one `afi.event/v1` JSON line to stdout per decision (`services/telemetry/decisionEvent.ts`) with ids, reason code, decision and HTTP status only. The platform log sink routes these to the BigQuery `telemetry` dataset and Grafana reads the same body. It is operational telemetry, not audit evidence.
