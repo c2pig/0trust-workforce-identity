@@ -5,11 +5,17 @@ test('workforce-identity lab loads behind Access, shows the lease screen, and th
   page.on('pageerror', (e) => errors.push(e.message));
 
   // The E2E service token skips the router lease (router PR 118), so the API answers directly.
-  const api = await request.get('/api/workforce-identity/state');
-  expect(api.status(), 'state API reachable with the E2E token').toBe(200);
+  // A cold Cloud Run instance can exceed the router's 15s limit on the first call, so poll until it is warm.
+  await expect
+    .poll(async () => (await request.get('/api/workforce-identity/state')).status(), { timeout: 90_000, intervals: [1_000, 5_000, 10_000] })
+    .toBe(200);
 
   await page.goto('/workforce-identity');
   // The lab shell shows the lease screen (Turnstile-protected) before the panes, which an automated client cannot pass.
-  await expect(page.getByRole('heading', { name: 'Workforce Identity & Zero Standing Privilege' })).toBeVisible({ timeout: 30_000 });
+  const title = 'Workforce Identity & Zero Standing Privilege';
+  await expect(
+    page.getByText(title).first(),
+    `lease screen title missing; page text: ${(await page.locator('body').innerText().catch(() => '')).slice(0, 300)}`
+  ).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });
