@@ -10,7 +10,7 @@
 2. **Plane 2 · Identity, PAM & Cryptographic Signing:** `zerotrust-lab-workforce-identity` (`min_instance_count = 0`) runs SCIM 2.0 Directory state, OPA/Rego WASM (`policies/workforce_sod.wasm` — `SOD-FIN-001`, `ZSP-001`, `CAEP-001`, `QUORUM-001`), 15-minute JIT PAM broker, GCP Cloud KMS ECDSA P-256 signing for JIT JWTs & OpenID CAEP `session-revoked` SETs, and `@simplewebauthn/server` FIDO2 2-of-2 verification.
 3. **Plane 3 · Downstream Protected Resources (Real Enforcement):**
    - `zerotrust-fincore-erp` (IAM-locked exclusively to `sa-lab-workforce-identity`, `min_instance_count = 0`): verifies KMS JIT JWTs + Firestore CAEP revocations.
-   - Cloudflare R2 Bucket (`0trust-workforce-worm-backups`, 1-day bucket lock rule, removable by an account admin): blocks object delete and overwrite. The API's delete probe returns `403 R2_IMMUTABILITY_HELD` from its sandbox fallback until R2 credentials are provided, so it does not yet exercise this bucket.
+   - R2 WORM probe (sandbox only, `R2_SANDBOX_FALLBACK=true`): no R2 bucket is provisioned. The delete probe returns a simulated `403 R2_IMMUTABILITY_HELD`.
 4. **Plane 4 · State & Observability:** Firestore Native (`lab:workforce:<sid>`, 1h TTL) + Grafana Cloud OTLP (`/v1/traces` & `/v1/logs`).
 
 ## Dual-Assertion Missions (Broken-by-Default)

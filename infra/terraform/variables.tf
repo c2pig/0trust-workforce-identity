@@ -68,9 +68,3 @@ variable "otlp_auth_header_secret_id" {
   default     = ""
   description = "Optional Secret Manager secret ID for OTLP_AUTH_HEADER."
 }
-
-variable "r2_worm_bucket_name" {
-  type        = string
-  default     = "0trust-workforce-worm-backups"
-  description = "Cloudflare R2 bucket name for COMPLIANCE Object Lock WORM probes."
-}

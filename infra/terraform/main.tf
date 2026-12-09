@@ -58,32 +58,6 @@ resource "google_kms_crypto_key" "jit_caep_signer" {
 }
 
 # ==============================================================================
-# Plane 3a · Cloudflare R2 Bucket (WORM Backups, 1-day bucket lock)
-# ==============================================================================
-resource "cloudflare_r2_bucket" "worm_backups" {
-  account_id = var.cloudflare_account_id
-  name       = var.r2_worm_bucket_name
-  location   = "APAC"
-}
-
-# R2 has no S3 COMPLIANCE mode: a bucket lock rule blocks delete and overwrite
-# for the retention age, and an account admin can remove the rule.
-resource "cloudflare_r2_bucket_lock" "worm_backups" {
-  account_id  = var.cloudflare_account_id
-  bucket_name = cloudflare_r2_bucket.worm_backups.name
-
-  rules = [{
-    id      = "worm-backups-1d"
-    enabled = true
-    prefix  = ""
-    condition = {
-      type            = "Age"
-      max_age_seconds = 86400
-    }
-  }]
-}
-
-# ==============================================================================
 # Plane 3b · Downstream Protected Resource (zerotrust-fincore-erp · min=0)
 # IAM-locked EXCLUSIVELY to sa-lab-workforce-identity (NO allUsers).
 # ==============================================================================
@@ -191,7 +165,7 @@ module "cloud_run_lab" {
       GCP_REGION          = var.gcp_region
       GCP_KMS_KEY_VERSION = local.kms_key_version_id
       FINCORE_ERP_URL     = google_cloud_run_v2_service.fincore_erp.uri
-      R2_WORM_BUCKET      = cloudflare_r2_bucket.worm_backups.name
+      R2_SANDBOX_FALLBACK = "true"
     },
     var.otlp_endpoint != "" ? { OTLP_ENDPOINT = var.otlp_endpoint } : {}
   )

@@ -57,8 +57,8 @@
   <text class="sub-w" x="60" y="424">Verifies KMS JIT JWT + CAEP revocations (SG 200 / DE 401)</text>
 
   <rect class="box-emerald" x="570" y="380" width="506" height="72" />
-  <text class="label" x="586" y="404">Cloudflare R2 Bucket (COMPLIANCE Object Lock)</text>
-  <text class="sub" x="586" y="424">Defeats ransomware DeleteObject with HTTP 403 R2_IMMUTABILITY_HELD</text>
+  <text class="label" x="586" y="404">R2 WORM Probe (Sandbox, No Bucket)</text>
+  <text class="sub" x="586" y="424">Simulates HTTP 403 R2_IMMUTABILITY_HELD on DeleteObject</text>
 
   <!-- Plane 4: State & Observability -->
   <rect class="plane" x="24" y="492" width="1072" height="104" />
