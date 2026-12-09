@@ -29,7 +29,8 @@ export async function onRequestOptionsPost({
     sessionId: parsed.sessionId,
     mode,
     actorName,
-    hostHeader: request.headers.get('host') ?? undefined,
+    // The lab router rewrites Host to the origin and forwards the public name here.
+    hostHeader: request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? undefined,
     originHeader: request.headers.get('origin') ?? undefined
   });
 

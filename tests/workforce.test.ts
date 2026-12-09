@@ -402,4 +402,20 @@ describe('Workbench 2 · Workforce Identity & Zero Standing Privilege', () => {
     assert.equal(finalState.missionAudit.m3.passed, true);
     assert.equal(finalState.missionAudit.m4.passed, true);
   });
+
+  it('derives the passkey domain from x-forwarded-host behind the router', async () => {
+    const app = createCloudRunApp({ kv: new MemoryStateStore({ labSlug: 'workforce-identity' }) });
+    const res = await app.request('/api/workforce-identity/webauthn/options', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Session-Id': 'sess_forwarded_host',
+        Host: 'origin.example.run.app',
+        'X-Forwarded-Host': 'new-lab.0trust.dev'
+      },
+      body: JSON.stringify({ session_id: 'sess_forwarded_host', mode: 'register', actorName: 'CISO' })
+    });
+    const body = (await res.json()) as { rpId: string };
+    assert.equal(body.rpId, '0trust.dev');
+  });
 });
