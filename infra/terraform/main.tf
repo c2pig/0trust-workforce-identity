@@ -58,12 +58,29 @@ resource "google_kms_crypto_key" "jit_caep_signer" {
 }
 
 # ==============================================================================
-# Plane 3a · Cloudflare R2 Bucket (COMPLIANCE Object Lock WORM Backups)
+# Plane 3a · Cloudflare R2 Bucket (WORM Backups, 1-day bucket lock)
 # ==============================================================================
 resource "cloudflare_r2_bucket" "worm_backups" {
   account_id = var.cloudflare_account_id
   name       = var.r2_worm_bucket_name
   location   = "APAC"
+}
+
+# R2 has no S3 COMPLIANCE mode: a bucket lock rule blocks delete and overwrite
+# for the retention age, and an account admin can remove the rule.
+resource "cloudflare_r2_bucket_lock" "worm_backups" {
+  account_id  = var.cloudflare_account_id
+  bucket_name = cloudflare_r2_bucket.worm_backups.name
+
+  rules = [{
+    id      = "worm-backups-1d"
+    enabled = true
+    prefix  = ""
+    condition = {
+      type            = "Age"
+      max_age_seconds = 86400
+    }
+  }]
 }
 
 # ==============================================================================
