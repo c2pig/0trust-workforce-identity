@@ -94,9 +94,10 @@ export async function executeR2WormDeleteProbe(params: {
   const bucket = params.env.R2_WORM_BUCKET?.trim() || '0trust-workforce-worm-backups';
   const retainUntilIso = new Date(Date.now() + 5 * 60 * 1000).toISOString();
   const mode: 'COMPLIANCE' | 'NONE' = params.objectLockCompliance ? 'COMPLIANCE' : 'NONE';
+  // A unique suffix per probe: a locked key cannot be overwritten, so a repeat run in the same session must not reuse it.
   // The bucket lock rule covers only locked/. open/ is the unlocked control for the "lock off" probe.
   const safeSession = params.sessionId.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64) || 'session';
-  const objectKey = `${mode === 'COMPLIANCE' ? 'locked' : 'open'}/snapshots/${safeSession}/fincore-ledger-golden.json`;
+  const objectKey = `${mode === 'COMPLIANCE' ? 'locked' : 'open'}/snapshots/${safeSession}/fincore-ledger-golden-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.json`;
 
   const accountId = params.env.R2_ACCOUNT_ID?.trim();
   const accessKeyId = params.env.R2_ACCESS_KEY_ID?.trim();
