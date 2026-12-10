@@ -74,3 +74,9 @@ variable "r2_worm_bucket_name" {
   default     = "0trust-workforce-worm-backups"
   description = "Cloudflare R2 bucket name for COMPLIANCE Object Lock WORM probes."
 }
+
+variable "r2_credentials_enabled" {
+  type        = bool
+  default     = false
+  description = "Bind the R2 API secrets to the app so the delete probe calls real R2. Set true only after scripts/set-r2-secrets.sh stored both values. false = labelled SIMULATED probe."
+}

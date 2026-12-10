@@ -92,9 +92,11 @@ export async function executeR2WormDeleteProbe(params: {
   objectLockCompliance: boolean;
 }): Promise<R2ProbeOutcome> {
   const bucket = params.env.R2_WORM_BUCKET?.trim() || '0trust-workforce-worm-backups';
-  const objectKey = `snapshots/${params.sessionId}/fincore-ledger-golden.json`;
   const retainUntilIso = new Date(Date.now() + 5 * 60 * 1000).toISOString();
   const mode: 'COMPLIANCE' | 'NONE' = params.objectLockCompliance ? 'COMPLIANCE' : 'NONE';
+  // The bucket lock rule covers only locked/. open/ is the unlocked control for the "lock off" probe.
+  const safeSession = params.sessionId.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64) || 'session';
+  const objectKey = `${mode === 'COMPLIANCE' ? 'locked' : 'open'}/snapshots/${safeSession}/fincore-ledger-golden.json`;
 
   const accountId = params.env.R2_ACCOUNT_ID?.trim();
   const accessKeyId = params.env.R2_ACCESS_KEY_ID?.trim();
@@ -112,15 +114,8 @@ export async function executeR2WormDeleteProbe(params: {
     });
 
     try {
-      const putExtra: Record<string, string> = {
-        'content-type': 'application/json'
-      };
-      if (mode === 'COMPLIANCE') {
-        putExtra['x-amz-object-lock-mode'] = 'COMPLIANCE';
-        putExtra['x-amz-object-lock-retain-until-date'] = retainUntilIso;
-        putExtra['content-md5'] = createHash('md5').update(payload).digest('base64');
-      }
-
+      // R2 ignores S3 per-object lock headers: protection comes from the bucket lock rule on locked/.
+      const putExtra: Record<string, string> = { 'content-type': 'application/json' };
       const putHeaders = signAwsV4({
         method: 'PUT',
         host,
