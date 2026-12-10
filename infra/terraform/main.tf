@@ -66,6 +66,7 @@ resource "cloudflare_r2_bucket" "worm_backups" {
   location   = "APAC"
 }
 
+# Only objects under locked/ are protected; open/ is the unlocked control the "lock off" probe deletes.
 # R2 has no S3 COMPLIANCE mode and ignores per-object lock headers: a bucket lock rule blocks delete and overwrite
 # for the retention age, and an account admin can remove the rule.
 resource "cloudflare_r2_bucket_lock" "worm_backups" {
@@ -75,7 +76,6 @@ resource "cloudflare_r2_bucket_lock" "worm_backups" {
   rules = [{
     id      = "worm-backups-1d"
     enabled = true
-    # Only objects under locked/ are protected. open/ is the unlocked control the "Object Lock off" probe deletes.
     prefix  = "locked/"
     condition = {
       type            = "Age"
