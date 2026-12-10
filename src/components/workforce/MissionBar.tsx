@@ -17,8 +17,8 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       passed: m1.passed,
       violation: false,
       assertions: [
-        { label: 'Standing & Self-Approve blocked (403)', ok: m1.standingAdminBlocked403 && m1.sodSelfApprovalBlocked403 },
-        { label: 'Manager 15m JIT SG export (200)', ok: m1.sgJitExportAllowed200 }
+        { label: 'Standing & Self-Approve blocked (403)', where: 'Policies on the right: turn on Zero Standing Privilege and SoD; then click Export via Standing Admin Role and Self-Approve 15m JIT Request', ok: m1.standingAdminBlocked403 && m1.sodSelfApprovalBlocked403 },
+        { label: 'Manager 15m JIT SG export (200)', where: 'Maya: Request 15m JIT Elevation; manager: Approve Maya 15m JIT Request; Maya: SG Normal Treasury Export', ok: m1.sgJitExportAllowed200 }
       ]
     },
     {
@@ -27,11 +27,12 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       passed: m2.passed,
       violation: m2.blastRadiusViolation,
       assertions: [
-        { label: 'DE replay CAEP revoked (401)', ok: m2.deTravelDetected && m2.caepRevokedMaya401 },
+        { label: 'DE replay CAEP revoked (401)', where: 'Click Replay JIT from Frankfurt (DE); open the log event and choose Fire CAEP Universal Logout', ok: m2.deTravelDetected && m2.caepRevokedMaya401 },
         {
           label: m2.blastRadiusViolation
             ? 'Blast-Radius Fail (Marcus revoked)'
             : 'Marcus SG session active (200)',
+          where: 'Click Marcus SG Treasury Export while Maya stays revoked',
           ok: m2.marcusSessionAllowed200 && !m2.blastRadiusViolation
         }
       ]
@@ -42,8 +43,8 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       passed: m3.passed,
       violation: false,
       assertions: [
-        { label: 'R2 COMPLIANCE delete blocked (403)', ok: m3.r2DeleteBlocked403 },
-        { label: 'Golden snapshot RPO = 0 min', ok: m3.rpoZeroMinutes }
+        { label: 'R2 COMPLIANCE delete blocked (403)', where: 'Turn on the immutability policy, then click Ransomware R2 Delete Probe', ok: m3.r2DeleteBlocked403 },
+        { label: 'Golden snapshot RPO = 0 min', where: 'Click Verify Golden Snapshot (RPO 0m)', ok: m3.rpoZeroMinutes }
       ]
     },
     {
@@ -52,8 +53,8 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
       passed: m4.passed,
       violation: false,
       assertions: [
-        { label: 'Unilateral break-glass blocked (403)', ok: m4.unilateralBlocked403 },
-        { label: 'SRE 1/2 + CISO FIDO2 2/2 (200)', ok: m4.dualCustodyFido2Allowed200 }
+        { label: 'Unilateral break-glass blocked (403)', where: 'Click Unilateral Break-Glass Failover', ok: m4.unilateralBlocked403 },
+        { label: 'SRE 1/2 + CISO FIDO2 2/2 (200)', where: 'Click Sign Custodian 1/2 (SRE), then the CISO co-signs with the security key', ok: m4.dualCustodyFido2Allowed200 }
       ]
     }
   ];
@@ -95,7 +96,7 @@ export const MissionBar: React.FC<MissionBarProps> = ({ missionAudit }) => {
                 ) : (
                   <Circle size={13} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
                 )}
-                <span>{a.label}</span>
+                <span>{a.label}{a.where && <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.85em' }}>{a.where}</span>}</span>
               </div>
             ))}
           </div>
