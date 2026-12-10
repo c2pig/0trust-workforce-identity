@@ -277,17 +277,29 @@ resource "google_cloud_run_v2_service_iam_member" "deployer_run_developer_fincor
 resource "google_secret_manager_secret" "r2_access_key_id" {
   project   = var.gcp_project_id
   secret_id = "wi-r2-access-key-id"
+
   replication {
     auto {}
   }
-  labels = { managed-by = "terraform", environment = var.environment, lab = "workforce-identity" }
+
+  labels = {
+    managed-by  = "terraform"
+    environment = var.environment
+    lab         = "workforce-identity"
+  }
 }
 
 resource "google_secret_manager_secret" "r2_secret_access_key" {
   project   = var.gcp_project_id
   secret_id = "wi-r2-secret-access-key"
+
   replication {
     auto {}
   }
-  labels = { managed-by = "terraform", environment = var.environment, lab = "workforce-identity" }
+
+  labels = {
+    managed-by  = "terraform"
+    environment = var.environment
+    lab         = "workforce-identity"
+  }
 }
