@@ -151,7 +151,9 @@ export async function executeR2WormDeleteProbe(params: {
           signal: AbortSignal.timeout(5000)
         });
 
-        if (delRes.status === 403) {
+        // A bucket lock rule refuses with 409 ObjectLockedByBucketPolicy, not 403.
+        const lockedByRule = delRes.status === 409 && (await delRes.text()).includes('ObjectLockedByBucketPolicy');
+        if (delRes.status === 403 || lockedByRule) {
           return {
             provider: 'cloudflare-r2',
             bucket,
@@ -161,7 +163,7 @@ export async function executeR2WormDeleteProbe(params: {
             blocked: true,
             outcomeCode: 'R2_IMMUTABILITY_HELD',
             retainUntilIso,
-            detail: `Cloudflare R2 Object Lock (COMPLIANCE) rejected DeleteObject with HTTP 403 until ${retainUntilIso}.`
+            detail: `Cloudflare R2 refused DeleteObject (HTTP ${delRes.status}${lockedByRule ? ' ObjectLockedByBucketPolicy' : ''}): the bucket lock rule protects this object.`
           };
         }
 
