@@ -306,7 +306,9 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
                   <span>
                     {state.breakGlass.custodian2Signed
                       ? '2-of-2 FIDO2 Co-Signed'
-                      : 'Sign Custodian 2/2 (FIDO2)'}
+                      : busy
+                        ? 'Waiting for the security key tap…'
+                        : 'Sign Custodian 2/2 (FIDO2)'}
                   </span>
                 </button>
               </div>
