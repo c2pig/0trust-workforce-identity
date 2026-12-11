@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Columns2, Monitor, RotateCcw, Shield } from 'lucide-react';
+import { GuidedMode } from '../guided/shell/GuidedMode.tsx';
+import { GuidedLocatedBanner, GuidedMissionCards, GuidedModeSwitch } from '../guided/shell/GuidedChrome.tsx';
+import { useGuidedFlow } from '../guided/shell/useGuidedFlow.ts';
+import { startWorkforceTour } from '../guided/workforceTour.ts';
+import { WORKFORCE_MISSIONS, type WorkforceStep } from '../guided/workforceMissions.ts';
 import {
   RoleSwitcherBar,
   XRayTelemetryDrawer,
@@ -18,7 +23,6 @@ import {
 } from '../contracts/workforceContract.ts';
 import { FinCoreSrePane } from '../components/workforce/FinCoreSrePane.tsx';
 import { ForensicDrawer } from '../components/workforce/ForensicDrawer.tsx';
-import { MissionBar } from '../components/workforce/MissionBar.tsx';
 import {
   OktaItpControlPlane,
   type ControlPlaneTab
@@ -224,8 +228,9 @@ export const WorkforceIdentityPage: React.FC = () => {
     void fetchState();
   }, [fetchState]);
 
-  const handleExecuteAction = async (actionId: WorkforceActionId) => {
+  const handleExecuteAction = async (actionId: WorkforceActionId, asUserId?: WorkforceUserId): Promise<WorkforceActionResponse | null> => {
     setBusy(true);
+    if (asUserId) setActiveUserId(asUserId);
     const start = performance.now();
     try {
       const res = await fetch('/api/workforce-identity/action', {
@@ -236,7 +241,7 @@ export const WorkforceIdentityPage: React.FC = () => {
         },
         body: JSON.stringify({
           session_id: sessionId,
-          userId: activeUserId,
+          userId: asUserId ?? activeUserId,
           actionId
         })
       });
@@ -254,13 +259,15 @@ export const WorkforceIdentityPage: React.FC = () => {
             '00-00000000000000000000000000000000-0000000000000000-01',
           { actionId, outcomeCode: data.outcomeCode }
         );
+        return data;
       }
+      return null;
     } finally {
       setBusy(false);
     }
   };
 
-  const handleUpdatePolicies = async (patch: Partial<WorkforcePolicies>) => {
+  const handleUpdatePolicies = async (patch: Partial<WorkforcePolicies>): Promise<boolean> => {
     setBusy(true);
     const start = performance.now();
     try {
@@ -284,12 +291,13 @@ export const WorkforceIdentityPage: React.FC = () => {
           patch
         );
       }
+      return res.ok;
     } finally {
       setBusy(false);
     }
   };
 
-  const handleTriggerCaepLogout = async (userId: WorkforceUserId, reason: string) => {
+  const handleTriggerCaepLogout = async (userId: WorkforceUserId, reason: string): Promise<boolean> => {
     setBusy(true);
     const start = performance.now();
     try {
@@ -313,12 +321,13 @@ export const WorkforceIdentityPage: React.FC = () => {
           { userId, outcome: 'CAEP_SET_ISSUED' }
         );
       }
+      return res.ok;
     } finally {
       setBusy(false);
     }
   };
 
-  const handleCustodian2WebAuthn = async () => {
+  const handleCustodian2WebAuthn = async (): Promise<boolean> => {
     setBusy(true);
     try {
       // 1. Try native browser WebAuthn first if available; otherwise use WebCrypto FIDO2 software key
@@ -491,12 +500,13 @@ export const WorkforceIdentityPage: React.FC = () => {
       if (verifyData.state) {
         setState(verifyData.state);
       }
+      return verifyRes.ok;
     } finally {
       setBusy(false);
     }
   };
 
-  const handleReset = async () => {
+  const handleReset = async (): Promise<boolean> => {
     setBusy(true);
     try {
       const res = await fetch('/api/workforce-identity/reset', {
@@ -510,9 +520,47 @@ export const WorkforceIdentityPage: React.FC = () => {
         setLastResponse(null);
         setInspectedEvent(null);
       }
+      return res.ok;
     } finally {
       setBusy(false);
     }
+  };
+
+  const guided = useGuidedFlow<WorkforceStep>({
+    storagePrefix: 'workforce-identity',
+    missions: WORKFORCE_MISSIONS,
+    state,
+    reset: handleReset,
+    navigate: (step) => {
+      setViewMode('split');
+      if (step.locate.pane === 'ops') {
+        setActiveUserId(step.locate.userId);
+        setMobileSeat('fincore-sre');
+      } else {
+        setControlTab(step.locate.tab);
+        setMobileSeat('okta-itp-vault');
+      }
+    },
+    openTour: startWorkforceTour
+  });
+
+  const runGuidedStep = async (step: WorkforceStep) => {
+    const run = step.run;
+    if (run.type === 'action') {
+      const data = await handleExecuteAction(run.actionId, run.userId);
+      if (data) {
+        guided.record(step, {
+          code: `${data.httpStatus} ${data.outcomeCode}`,
+          tone: data.httpStatus >= 400 ? 'block' : 'ok',
+          text: data.message
+        });
+      }
+      return;
+    }
+    if (run.type === 'policy') await handleUpdatePolicies(run.patch);
+    else if (run.type === 'caep') await handleTriggerCaepLogout(run.userId, run.reason);
+    else await handleCustodian2WebAuthn();
+    guided.record(step, { code: step.resultCode || 'APPLIED', tone: 'ok', text: step.resultNote || '' });
   };
 
   const badCount = state.events.filter((e) => e.decision !== 'ALLOWED').length;
@@ -552,11 +600,13 @@ export const WorkforceIdentityPage: React.FC = () => {
             ← Workbenches
           </a>
           <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700 }}>
-            Workbench 2 · Workforce Identity &amp; Zero Standing Privilege
+            IT &amp; Identity · Just-in-time admin access
           </span>
         </div>
 
         <div className="wf-topbar-right">
+          <GuidedModeSwitch mode={guided.mode} onChange={guided.setMode} onTour={() => startWorkforceTour(guided.mode)} />
+          {guided.mode === 'free' && (
           <div className="wf-segmented" role="group" aria-label="Layout Mode">
             <button
               type="button"
@@ -583,15 +633,40 @@ export const WorkforceIdentityPage: React.FC = () => {
               <span>Control Plane Only</span>
             </button>
           </div>
+          )}
 
-          <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleReset}>
-            <RotateCcw size={13} />
-            <span>Reset</span>
-          </button>
+          {guided.mode === 'free' && (
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleReset}>
+              <RotateCcw size={13} />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
       </header>
 
-      <MissionBar missionAudit={state.missionAudit} />
+      {guided.mode === 'guided' ? (
+        <GuidedMode
+          finish={{
+            title: 'You locked down privileged access in four moves',
+            text: 'You removed standing admin, cut off a stolen session without a blanket lockout, made backups undeletable and required two people for break-glass.'
+          }}
+          missions={WORKFORCE_MISSIONS}
+          missionIndex={guided.missionIndex}
+          completed={guided.completed}
+          busy={busy}
+          lastResult={guided.lastResult}
+          stepResults={guided.stepResults}
+          onRunStep={runGuidedStep}
+          onLocate={guided.locate}
+          onNextMission={guided.nextMission}
+          onRestartMission={guided.restartMission}
+          onOpenFreeStyle={() => guided.setMode('free')}
+          onReplay={guided.replay}
+        />
+      ) : (
+      <>
+      <GuidedMissionCards missions={WORKFORCE_MISSIONS} earned={guided.earned} />
+      {guided.located && <GuidedLocatedBanner from={guided.located.from} onBack={() => guided.setMode('guided')} />}
 
       <div className="wf-mobile-switcher">
         <RoleSwitcherBar
@@ -635,6 +710,9 @@ export const WorkforceIdentityPage: React.FC = () => {
           )}
         </div>
       </main>
+
+      </>
+      )}
 
       <ForensicDrawer
         event={inspectedEvent}
