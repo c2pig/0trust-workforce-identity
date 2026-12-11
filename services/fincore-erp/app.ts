@@ -54,6 +54,8 @@ export async function evaluateFinCoreExport(
   req: FinCoreExportRequest,
   jwksProvider: JwksProvider = async (r) => r.jwks
 ): Promise<FinCoreExportResponse> {
+  // Revocation and zero-standing-privilege flags arrive from the BFF lab API by design
+  // (decision 2026-12-09: keep the ERP microservice free of direct Firestore access).
   if (req.caepRevoked) {
     return {
       verified: false,

@@ -22,21 +22,44 @@ export interface WebAuthnSessionChallenge {
   createdAt: string;
 }
 
+const ALLOWED_RP_HOSTS = new Set([
+  '0trust.dev',
+  'lab.0trust.dev',
+  '0trust-workforce-identity.pages.dev',
+  'localhost',
+  '127.0.0.1'
+]);
+
 export function resolveRpId(hostHeader?: string): string {
   if (!hostHeader) return 'lab.0trust.dev';
   const hostname = hostHeader.split(':')[0].trim().toLowerCase();
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
     return hostname;
   }
-  if (hostname.endsWith('.0trust.dev') || hostname === '0trust.dev') {
-    return '0trust.dev';
+  if (ALLOWED_RP_HOSTS.has(hostname)) {
+    return hostname.endsWith('.0trust.dev') || hostname === '0trust.dev' ? '0trust.dev' : hostname;
   }
-  return hostname;
+  return 'lab.0trust.dev';
 }
 
 export function resolveOrigin(originHeader?: string, hostHeader?: string): string {
-  if (originHeader && (originHeader.startsWith('https://') || originHeader.startsWith('http://'))) {
-    return originHeader.replace(/\/+$/, '');
+  if (originHeader) {
+    try {
+      const parsed = new URL(originHeader);
+      const isLocalhost =
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+      const isAllowedHttps =
+        parsed.protocol === 'https:' &&
+        (parsed.hostname === 'lab.0trust.dev' ||
+          parsed.hostname === '0trust.dev' ||
+          parsed.hostname === '0trust-workforce-identity.pages.dev');
+      if (isLocalhost || isAllowedHttps) {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed Origin header and fall back to canonical origin
+    }
   }
   const rpId = resolveRpId(hostHeader);
   if (rpId === 'localhost' || rpId === '127.0.0.1') {
@@ -74,6 +97,7 @@ export async function verifyBreakGlassRegistration(params: {
     expectedChallenge: params.expectedChallenge,
     expectedOrigin: params.expectedOrigin,
     expectedRPID: params.expectedRpId,
+    // Software/virtual authenticator break-glass demo does not require hardware UV flag.
     requireUserVerification: false
   });
 }
@@ -111,6 +135,7 @@ export async function verifyBreakGlassAuthentication(params: {
     expectedOrigin: params.expectedOrigin,
     expectedRPID: params.expectedRpId,
     credential: params.credential,
+    // Software/virtual authenticator break-glass demo does not require hardware UV flag.
     requireUserVerification: false
   });
 }

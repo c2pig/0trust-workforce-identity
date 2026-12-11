@@ -189,6 +189,7 @@ module "cloud_run_lab" {
   firestore_collection           = var.firestore_collection
   lab_router_secret_id           = var.lab_router_secret_id
   deployer_service_account_email = var.deployer_service_account_email
+  max_instances                  = 1
 
   plain_env_vars = merge(
     {
