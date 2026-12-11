@@ -460,4 +460,20 @@ describe('Workbench 2 · Workforce Identity & Zero Standing Privilege', () => {
     assert.equal(prod.status, 503);
     assert.equal(prod.code, 'KMS_KEY_UNAVAILABLE');
   });
+
+  it('rejects untrusted WebAuthn origins/hosts and leaves KV empty on GET /state', async () => {
+    const { resolveOrigin, resolveRpId } = await import('../services/shared/webauthnVerifier.ts');
+    assert.equal(resolveRpId('evil.example:8443'), 'lab.0trust.dev');
+    assert.equal(resolveRpId('lab.0trust.dev'), '0trust.dev');
+    assert.equal(resolveOrigin('https://evil.example', 'evil.example'), 'https://lab.0trust.dev');
+    assert.equal(resolveOrigin('https://lab.0trust.dev/path', 'lab.0trust.dev'), 'https://lab.0trust.dev');
+
+    const store = new MemoryStateStore({ labSlug: 'workforce-identity' });
+    const app = createCloudRunApp({ kv: store });
+    const res = await app.request('/api/workforce-identity/state?session=sess_ro', {
+      headers: { 'X-Session-Id': 'sess_ro' }
+    });
+    assert.equal(res.status, 200);
+    assert.equal(await store.get('lab:workforce:sess_ro'), null);
+  });
 });

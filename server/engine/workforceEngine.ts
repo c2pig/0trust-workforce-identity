@@ -36,14 +36,35 @@ interface InternalSessionSecrets {
   pendingChallenge?: WebAuthnSessionChallenge;
 }
 
+const MAX_SESSION_SECRETS = 500;
+const SESSION_SECRETS_TTL_MS = 60 * 60 * 1000;
 const sessionSecretsMap = new Map<string, InternalSessionSecrets>();
+const sessionSecretsExpiry = new Map<string, number>();
 
 function getSessionSecrets(sessionId: string): InternalSessionSecrets {
-  let entry = sessionSecretsMap.get(sessionId);
-  if (!entry) {
-    entry = {};
-    sessionSecretsMap.set(sessionId, entry);
+  const now = Date.now();
+  for (const [key, expiresAt] of sessionSecretsExpiry) {
+    if (expiresAt <= now) {
+      sessionSecretsExpiry.delete(key);
+      sessionSecretsMap.delete(key);
+    }
   }
+  let entry = sessionSecretsMap.get(sessionId);
+  if (entry) {
+    sessionSecretsMap.delete(sessionId);
+    sessionSecretsMap.set(sessionId, entry);
+    sessionSecretsExpiry.set(sessionId, now + SESSION_SECRETS_TTL_MS);
+    return entry;
+  }
+  while (sessionSecretsMap.size >= MAX_SESSION_SECRETS) {
+    const oldestKey = sessionSecretsMap.keys().next().value;
+    if (oldestKey === undefined) break;
+    sessionSecretsMap.delete(oldestKey);
+    sessionSecretsExpiry.delete(oldestKey);
+  }
+  entry = {};
+  sessionSecretsMap.set(sessionId, entry);
+  sessionSecretsExpiry.set(sessionId, now + SESSION_SECRETS_TTL_MS);
   return entry;
 }
 
@@ -209,11 +230,13 @@ export class WorkforceIdentityEngine {
   async getState(sessionId: string): Promise<WorkforceSessionState> {
     const raw = await this.store.get(this.kvKey(sessionId));
     if (raw) {
-      return JSON.parse(raw) as WorkforceSessionState;
+      try {
+        return JSON.parse(raw) as WorkforceSessionState;
+      } catch {
+        // Fall through to fresh default state without writing on read
+      }
     }
-    const fresh = createInitialWorkforceState(sessionId);
-    await this.saveState(sessionId, fresh);
-    return fresh;
+    return createInitialWorkforceState(sessionId);
   }
 
   async resetState(sessionId: string): Promise<WorkforceSessionState> {

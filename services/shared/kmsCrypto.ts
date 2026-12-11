@@ -185,7 +185,10 @@ export class WorkforceKmsCryptoService {
   private async ensureInitialized(): Promise<void> {
     if (this.publicJwk && this.verifyKey) return;
     if (!this.initPromise) {
-      this.initPromise = this.initialize();
+      this.initPromise = this.initialize().catch((err) => {
+        this.initPromise = null;
+        throw err;
+      });
     }
     await this.initPromise;
   }
