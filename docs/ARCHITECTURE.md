@@ -27,3 +27,7 @@ A successful response does not prove the real dependency was used: token signing
 ## Decision events (telemetry)
 
 On Cloud Run the main decision route writes one `afi.event/v1` JSON line to stdout per decision (`services/telemetry/decisionEvent.ts`) with ids, reason code, decision and HTTP status only. The platform log sink routes these to the BigQuery `telemetry` dataset and Grafana reads the same body. It is operational telemetry, not audit evidence.
+
+## Lab modes (UI only)
+
+The page has a **Guided | Free-style** switch (remembered in the browser, Guided by default). Guided shows one mission at a time with a "do this next" button that calls the same `/api/workforce-identity/{policy,action,caep,webauthn/*}` routes as Free-style, and resets the session before each mission. Free-style keeps the split console with compact mission cards whose earned steps stay ticked. A `driver.js` orientation opens once per browser and replays from the Lab Tour button. No API, policy or trust boundary changed.

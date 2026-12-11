@@ -1,3 +1,4 @@
+import { MISSION_TAG_NAME } from '../../guided/workforceMissions.ts';
 import React, { useState } from 'react';
 import {
   Activity,
@@ -54,7 +55,7 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
     key: keyof WorkforcePolicies;
     title: string;
     detail: string;
-    tag: string;
+    tag: 'M1' | 'M2' | 'M3' | 'M4';
   }[] = [
     {
       key: 'zeroStandingPrivilege',
@@ -230,14 +231,14 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
             {policyRows.map((row) => {
               const enabled = state.policies[row.key];
               return (
-                <div key={row.key} className="wf-policy-row">
+                <div key={row.key} className="wf-policy-row" data-focus={`policy:${row.key}`}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--weight-bold)' }}>
                         {row.title}
                       </span>
                       <StatusBadge tone="neutral" size="sm">
-                        {row.tag}
+                        {MISSION_TAG_NAME[row.tag]}
                       </StatusBadge>
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: 2 }}>
@@ -300,6 +301,7 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
                   type="button"
                   disabled={busy || state.breakGlass.custodian2Signed}
                   className="btn btn-primary"
+                  data-focus="cosign"
                   onClick={onCustodian2WebAuthn}
                 >
                   <Fingerprint size={14} />
@@ -355,7 +357,7 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
             {(Object.keys(state.scimDirectory) as WorkforceUserId[]).map((uid) => {
               const u = state.scimDirectory[uid];
               return (
-                <div key={uid} className="wf-policy-row">
+                <div key={uid} className="wf-policy-row" data-focus={`caep:${uid}`}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700 }}>{u.name}</span>

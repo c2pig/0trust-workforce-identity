@@ -1,3 +1,4 @@
+import { MISSION_TAG_NAME } from '../../guided/workforceMissions.ts';
 import React from 'react';
 import { Briefcase, HardDrive, KeyRound, Play, ShieldAlert, ShieldCheck, UserCheck } from 'lucide-react';
 import { StatusBadge } from '@c2pig/lab-shell';
@@ -72,6 +73,7 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
                 <button
                   key={uid}
                   type="button"
+                  data-focus={`persona:${uid}`}
                   className={`wf-persona-btn ${selected ? 'is-active' : ''}`}
                   onClick={() => onSelectUser(uid)}
                 >
@@ -148,6 +150,7 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
               <button
                 key={action.id}
                 type="button"
+                data-focus={`action:${action.id}`}
                 disabled={busy}
                 className={`wf-action-card is-${action.kind}`}
                 onClick={() => onExecuteAction(action.id)}
@@ -162,7 +165,7 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
                     }
                     size="sm"
                   >
-                    {action.missionHint}
+                    {MISSION_TAG_NAME[action.missionHint]}
                   </StatusBadge>
                 </div>
                 <span style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
