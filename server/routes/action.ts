@@ -43,7 +43,7 @@ export async function onRequestPost({
     traceparent: trace.traceparent
   });
 
-  emitDecisionEvent(
+  await emitDecisionEvent(
     buildDecisionEvent({ type: 'workforce.action', system: 'workforce-identity', action: 'action', sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
     typeof process !== 'undefined' ? process.env : {}
   );
