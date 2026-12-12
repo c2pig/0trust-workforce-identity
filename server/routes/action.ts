@@ -1,7 +1,8 @@
 import {
   type BaseCloudRunEnv,
   parseHardenedJsonRequest,
-  parseOrCreateTraceparent
+  parseOrCreateTraceparent,
+  withModule
 } from '@c2pig/lab-runtime';
 import { buildDecisionEvent, emitDecisionEvent } from '../../services/telemetry/decisionEvent.ts';
 import {
@@ -36,12 +37,12 @@ export async function onRequestPost({
 
   const trace = parseOrCreateTraceparent(request.headers.get('traceparent'));
   const engine = new WorkforceIdentityEngine(env.STATE_KV);
-  const result = await engine.executeAction({
+  const result = await withModule('engine', () => engine.executeAction({
     sessionId: parsed.sessionId,
     userId,
     actionId,
     traceparent: trace.traceparent
-  });
+  }));
 
   await emitDecisionEvent(
     buildDecisionEvent({ type: 'workforce.action', system: 'workforce-identity', action: actionId, sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),

@@ -1,3 +1,4 @@
+import { withModule } from '@c2pig/lab-runtime';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -203,7 +204,7 @@ async function loadOpaWasmPolicy(): Promise<LoadedOpaWasmPolicy> {
   return new LoadedOpaWasmPolicy(activeMemory, exports, policySha256);
 }
 
-export async function evaluateWorkforceOpaWasm(
+async function evaluateWorkforceOpaWasmInner(
   input: OpaWorkforceInput
 ): Promise<OpaWorkforceDecision> {
   if (!cachedPolicyPromise) {
@@ -211,4 +212,9 @@ export async function evaluateWorkforceOpaWasm(
   }
   const policy = await cachedPolicyPromise;
   return policy.evaluate(input);
+}
+
+/** Module-level span for the service map. */
+export function evaluateWorkforceOpaWasm(...args: Parameters<typeof evaluateWorkforceOpaWasmInner>) {
+  return withModule('policy', () => evaluateWorkforceOpaWasmInner(...args));
 }
