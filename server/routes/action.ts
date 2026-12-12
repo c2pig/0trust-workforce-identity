@@ -44,7 +44,7 @@ export async function onRequestPost({
   });
 
   await emitDecisionEvent(
-    buildDecisionEvent({ type: 'workforce.action', system: 'workforce-identity', action: 'action', sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
+    buildDecisionEvent({ type: 'workforce.action', system: 'workforce-identity', action: actionId, sessionId: parsed.sessionId, traceparent: trace.traceparent, httpStatus: result.httpStatus, outcomeCode: String((result as { outcomeCode?: string }).outcomeCode ?? 'OK') }),
     typeof process !== 'undefined' ? process.env : {}
   );
   return Response.json(result, {
