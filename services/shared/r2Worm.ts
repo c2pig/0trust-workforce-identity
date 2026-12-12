@@ -1,3 +1,4 @@
+import { tracedFetch, withModule } from '@c2pig/lab-runtime';
 import { createHash, createHmac } from 'node:crypto';
 
 export interface R2WormEnv {
@@ -86,7 +87,7 @@ function signAwsV4(params: {
   };
 }
 
-export async function executeR2WormDeleteProbe(params: {
+async function executeR2WormDeleteProbeInner(params: {
   env: R2WormEnv;
   sessionId: string;
   objectLockCompliance: boolean;
@@ -127,7 +128,7 @@ export async function executeR2WormDeleteProbe(params: {
         secretAccessKey
       });
 
-      const putRes = await fetch(`https://${host}${objectPath}`, {
+      const putRes = await tracedFetch('r2', `https://${host}${objectPath}`, {
         method: 'PUT',
         headers: putHeaders,
         body: payload,
@@ -145,7 +146,7 @@ export async function executeR2WormDeleteProbe(params: {
           secretAccessKey
         });
 
-        const delRes = await fetch(`https://${host}${objectPath}`, {
+        const delRes = await tracedFetch('r2', `https://${host}${objectPath}`, {
           method: 'DELETE',
           headers: delHeaders,
           signal: AbortSignal.timeout(5000)
@@ -211,4 +212,9 @@ export async function executeR2WormDeleteProbe(params: {
     retainUntilIso,
     detail: 'SIMULATED: no R2 request was made. DeleteObject would succeed (HTTP 200) because Object Lock COMPLIANCE is disabled.'
   };
+}
+
+/** Module-level span for the service map. */
+export function executeR2WormDeleteProbe(...args: Parameters<typeof executeR2WormDeleteProbeInner>) {
+  return withModule('evidence', () => executeR2WormDeleteProbeInner(...args));
 }

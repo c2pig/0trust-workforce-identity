@@ -1,3 +1,4 @@
+import { withModule } from '@c2pig/lab-runtime';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -86,7 +87,7 @@ export async function createBreakGlassRegistrationOptions(params: {
   });
 }
 
-export async function verifyBreakGlassRegistration(params: {
+async function verifyBreakGlassRegistrationInner(params: {
   response: RegistrationResponseJSON;
   expectedChallenge: string;
   expectedOrigin: string;
@@ -122,7 +123,7 @@ export async function createBreakGlassAuthOptions(params: {
   });
 }
 
-export async function verifyBreakGlassAuthentication(params: {
+async function verifyBreakGlassAuthenticationInner(params: {
   response: AuthenticationResponseJSON;
   expectedChallenge: string;
   expectedOrigin: string;
@@ -180,4 +181,14 @@ export function p1363ToDer(sig: Uint8Array): Uint8Array {
   const sDer = encodeInt(sig.subarray(32, 64));
   const seq = Buffer.concat([rDer, sDer]);
   return Buffer.concat([Buffer.from([0x30, seq.length]), seq]);
+}
+
+/** Module-level span for the service map. */
+export function verifyBreakGlassAuthentication(...args: Parameters<typeof verifyBreakGlassAuthenticationInner>) {
+  return withModule('webauthn', () => verifyBreakGlassAuthenticationInner(...args));
+}
+
+/** Module-level span for the service map. */
+export function verifyBreakGlassRegistration(...args: Parameters<typeof verifyBreakGlassRegistrationInner>) {
+  return withModule('webauthn', () => verifyBreakGlassRegistrationInner(...args));
 }
