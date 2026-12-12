@@ -3,6 +3,7 @@ import { Columns2, Monitor, RotateCcw, Shield } from 'lucide-react';
 import { GuidedMode } from '../guided/shell/GuidedMode.tsx';
 import { GuidedLocatedBanner, GuidedMissionCards, GuidedModeSwitch } from '../guided/shell/GuidedChrome.tsx';
 import { useGuidedFlow } from '../guided/shell/useGuidedFlow.ts';
+import { requestFailedResult } from '../guided/shell/guidedTypes.ts';
 import { startWorkforceTour } from '../guided/workforceTour.ts';
 import { WORKFORCE_MISSIONS, type WorkforceStep } from '../guided/workforceMissions.ts';
 import {
@@ -544,7 +545,9 @@ export const WorkforceIdentityPage: React.FC = () => {
     openTour: startWorkforceTour
   });
 
-  const runGuidedStep = async (step: WorkforceStep) => {
+  const runGuidedStep = (step: WorkforceStep) => guided.guard(step, () => runGuidedStepRaw(step));
+
+  const runGuidedStepRaw = async (step: WorkforceStep) => {
     const run = step.run;
     if (run.type === 'action') {
       const data = await handleExecuteAction(run.actionId, run.userId);
@@ -554,6 +557,8 @@ export const WorkforceIdentityPage: React.FC = () => {
           tone: data.httpStatus >= 400 ? 'block' : 'ok',
           text: data.message
         });
+      } else {
+        guided.record(step, requestFailedResult());
       }
       return;
     }
