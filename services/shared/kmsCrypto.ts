@@ -1,4 +1,4 @@
-import { getGcpAccessToken, type GcpAuthEnv } from '@c2pig/lab-runtime';
+import { getGcpAccessToken, type GcpAuthEnv, tracedFetch } from '@c2pig/lab-runtime';
 
 export interface EcPublicJwk {
   kty: 'EC';
@@ -140,7 +140,7 @@ export async function loadKmsPublicJwk(
   if (!keyVersion) throw new Error('KMS_KEY_VERSION_NOT_CONFIGURED');
   const token = await getGcpAccessToken(env);
   if (!token) throw new Error('KMS_ACCESS_TOKEN_UNAVAILABLE');
-  const res = await fetch(`https://cloudkms.googleapis.com/v1/${keyVersion}/publicKey`, {
+  const res = await tracedFetch('kms', `https://cloudkms.googleapis.com/v1/${keyVersion}/publicKey`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(4000)
   });
@@ -211,7 +211,7 @@ export class WorkforceKmsCryptoService {
       const token = await getGcpAccessToken(this.env);
       if (token) {
         try {
-          const res = await fetch(`https://cloudkms.googleapis.com/v1/${keyVersion}/publicKey`, {
+          const res = await tracedFetch('kms', `https://cloudkms.googleapis.com/v1/${keyVersion}/publicKey`, {
             headers: { Authorization: `Bearer ${token}` },
             signal: AbortSignal.timeout(4000)
           });
@@ -278,7 +278,7 @@ export class WorkforceKmsCryptoService {
       const token = await getGcpAccessToken(this.env);
       if (token) {
         const digest = await crypto.subtle.digest('SHA-256', data);
-        const res = await fetch(
+        const res = await tracedFetch('kms',
           `https://cloudkms.googleapis.com/v1/${this.env.GCP_KMS_KEY_VERSION}:asymmetricSign`,
           {
             method: 'POST',
