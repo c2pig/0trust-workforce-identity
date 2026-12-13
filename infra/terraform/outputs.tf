@@ -7,12 +7,12 @@ output "cloud_run_service_url" {
 }
 
 output "fincore_erp_service_url" {
-  value       = google_cloud_run_v2_service.fincore_erp.uri
+  value       = module.fincore_erp.service_uri
   description = "IAM-locked zerotrust-fincore-erp Cloud Run v2 URI."
 }
 
 output "kms_crypto_key_id" {
-  value       = google_kms_crypto_key.jit_caep_signer.id
+  value       = module.kms_signer.key_ids["jit_caep"]
   description = "GCP Cloud KMS ECDSA P-256 signing key resource ID."
 }
 
