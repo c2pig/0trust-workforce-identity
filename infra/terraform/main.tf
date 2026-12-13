@@ -71,31 +71,6 @@ module "kms_signer" {
   }
 }
 
-moved {
-  from = google_kms_key_ring.workforce_identity
-  to   = module.kms_signer.google_kms_key_ring.this
-}
-
-moved {
-  from = google_kms_crypto_key.jit_caep_signer
-  to   = module.kms_signer.google_kms_crypto_key.this["jit_caep"]
-}
-
-moved {
-  from = google_kms_crypto_key_iam_member.workforce_kms_signer
-  to   = module.kms_signer.google_kms_crypto_key_iam_member.bindings["workforce-signer"]
-}
-
-moved {
-  from = google_kms_crypto_key_iam_member.workforce_kms_pubkey_viewer
-  to   = module.kms_signer.google_kms_crypto_key_iam_member.bindings["workforce-pubkey"]
-}
-
-moved {
-  from = google_kms_crypto_key_iam_member.fincore_kms_pubkey_viewer
-  to   = module.kms_signer.google_kms_crypto_key_iam_member.bindings["fincore-pubkey"]
-}
-
 # ==============================================================================
 # Plane 3a · Cloudflare R2 Bucket (WORM Backups, 1-day bucket lock)
 # ==============================================================================
@@ -164,26 +139,6 @@ resource "google_cloud_run_v2_service_iam_member" "workforce_invokes_fincore_erp
   member   = "serviceAccount:${module.cloud_run_lab.service_account_email}"
 }
 
-moved {
-  from = google_service_account.fincore_erp
-  to   = module.fincore_erp.google_service_account.this
-}
-
-moved {
-  from = google_cloud_run_v2_service.fincore_erp
-  to   = module.fincore_erp.google_cloud_run_v2_service.this
-}
-
-moved {
-  from = google_service_account_iam_member.deployer_act_as_fincore_erp
-  to   = module.fincore_erp.google_service_account_iam_member.deployer_act_as
-}
-
-moved {
-  from = google_cloud_run_v2_service_iam_member.deployer_run_developer_fincore_erp
-  to   = module.fincore_erp.google_cloud_run_v2_service_iam_member.deployer_run_developer
-}
-
 # ==============================================================================
 # Plane 2 · Identity, PAM & Break-Glass BFF (zerotrust-lab-workforce-identity)
 # ==============================================================================
@@ -230,11 +185,6 @@ module "caep_revocations_ttl" {
 
   gcp_project_id = var.gcp_project_id
   collection     = "caep_revocations"
-}
-
-moved {
-  from = google_firestore_field.caep_revocations_ttl
-  to   = module.caep_revocations_ttl.google_firestore_field.this
 }
 
 # ==============================================================================
