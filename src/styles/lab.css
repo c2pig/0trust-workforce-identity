@@ -177,8 +177,8 @@
 }
 
 .wf-persona-btn.is-active {
-  border-color: #2563eb;
-  background-color: #eff6ff;
+  border-color: var(--accent-primary);
+  background-color: var(--accent-primary-dim);
 }
 
 .wf-action-grid {
@@ -219,7 +219,7 @@
 }
 
 .wf-action-card.is-workflow {
-  border-left: 3px solid #2563eb;
+  border-left: 3px solid var(--accent-primary);
 }
 
 .wf-tabs {
@@ -249,7 +249,7 @@
 
 .wf-tab-btn.is-active {
   color: var(--text-primary);
-  border-bottom-color: #059669;
+  border-bottom-color: var(--accent-emerald);
 }
 
 .wf-log-row {
