@@ -7,7 +7,7 @@ provider "google" {
 
 locals {
   resolved_fincore_erp_image = var.fincore_erp_image != "" ? var.fincore_erp_image : var.cloud_run_image
-  kms_key_version_id         = "${google_kms_crypto_key.jit_caep_signer.id}/cryptoKeyVersions/1"
+  kms_key_version_id         = module.kms_signer.key_version_ids["jit_caep"]
 }
 
 # ==============================================================================
@@ -15,7 +15,7 @@ locals {
 # Edge Access + 0trust-lab-router (lab.0trust.dev/workforce-identity).
 # ==============================================================================
 module "workforce_identity_pages" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloudflare-pages-lab?ref=v1.1.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloudflare-pages-lab?ref=v1.2.0"
 
   cloudflare_account_id = var.cloudflare_account_id
   cloudflare_zone_id    = var.cloudflare_zone_id
@@ -34,27 +34,66 @@ module "workforce_identity_pages" {
 # Plane 2 · Cryptographic Identity & GCP Cloud KMS (ECDSA P-256)
 # Signs 15m JIT elevation JWTs & OpenID CAEP session-revoked SETs.
 # ==============================================================================
-resource "google_kms_key_ring" "workforce_identity" {
-  project  = var.gcp_project_id
-  name     = "kr-workforce-identity"
-  location = var.gcp_region
-}
+module "kms_signer" {
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/kms-signer?ref=v1.2.0"
 
-resource "google_kms_crypto_key" "jit_caep_signer" {
-  name     = "key-jit-caep-es256"
-  key_ring = google_kms_key_ring.workforce_identity.id
-  purpose  = "ASYMMETRIC_SIGN"
+  gcp_project_id = var.gcp_project_id
+  gcp_region     = var.gcp_region
+  key_ring_name  = "kr-workforce-identity"
 
-  version_template {
-    algorithm        = "EC_SIGN_P256_SHA256"
-    protection_level = "SOFTWARE"
+  keys = {
+    jit_caep = {
+      name = "key-jit-caep-es256"
+    }
+  }
+
+  iam_bindings = {
+    workforce-signer = {
+      key    = "jit_caep"
+      role   = "roles/cloudkms.signerVerifier"
+      member = "serviceAccount:${module.cloud_run_lab.service_account_email}"
+    }
+    workforce-pubkey = {
+      key    = "jit_caep"
+      role   = "roles/cloudkms.publicKeyViewer"
+      member = "serviceAccount:${module.cloud_run_lab.service_account_email}"
+    }
+    fincore-pubkey = {
+      key    = "jit_caep"
+      role   = "roles/cloudkms.publicKeyViewer"
+      member = "serviceAccount:${module.fincore_erp.service_account_email}"
+    }
   }
 
   labels = {
-    managed-by  = "terraform"
     environment = var.environment
     lab         = "workforce-identity"
   }
+}
+
+moved {
+  from = google_kms_key_ring.workforce_identity
+  to   = module.kms_signer.google_kms_key_ring.this
+}
+
+moved {
+  from = google_kms_crypto_key.jit_caep_signer
+  to   = module.kms_signer.google_kms_crypto_key.this["jit_caep"]
+}
+
+moved {
+  from = google_kms_crypto_key_iam_member.workforce_kms_signer
+  to   = module.kms_signer.google_kms_crypto_key_iam_member.bindings["workforce-signer"]
+}
+
+moved {
+  from = google_kms_crypto_key_iam_member.workforce_kms_pubkey_viewer
+  to   = module.kms_signer.google_kms_crypto_key_iam_member.bindings["workforce-pubkey"]
+}
+
+moved {
+  from = google_kms_crypto_key_iam_member.fincore_kms_pubkey_viewer
+  to   = module.kms_signer.google_kms_crypto_key_iam_member.bindings["fincore-pubkey"]
 }
 
 # ==============================================================================
@@ -88,19 +127,17 @@ resource "cloudflare_r2_bucket_lock" "worm_backups" {
 # Plane 3b · Downstream Protected Resource (zerotrust-fincore-erp · min=0)
 # IAM-locked EXCLUSIVELY to sa-lab-workforce-identity (NO allUsers).
 # ==============================================================================
-resource "google_service_account" "fincore_erp" {
-  project      = var.gcp_project_id
-  account_id   = "sa-fincore-erp-w2"
-  display_name = "0trust.dev FinCore ERP (workforce-identity)"
-  description  = "Least-privilege runtime identity for zerotrust-fincore-erp."
-}
+module "fincore_erp" {
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-service?ref=v1.2.0"
 
-resource "google_cloud_run_v2_service" "fincore_erp" {
-  project             = var.gcp_project_id
-  name                = "zerotrust-fincore-erp"
-  location            = var.gcp_region
-  ingress             = "INGRESS_TRAFFIC_ALL"
-  deletion_protection = false
+  gcp_project_id                 = var.gcp_project_id
+  gcp_region                     = var.gcp_region
+  service_name                   = "zerotrust-fincore-erp"
+  service_account_id             = "sa-fincore-erp-w2"
+  service_account_display_name   = "0trust.dev FinCore ERP (workforce-identity)"
+  service_account_description    = "Least-privilege runtime identity for zerotrust-fincore-erp."
+  image                          = local.resolved_fincore_erp_image
+  deployer_service_account_email = var.deployer_service_account_email
 
   labels = {
     managed-by  = "terraform"
@@ -109,77 +146,49 @@ resource "google_cloud_run_v2_service" "fincore_erp" {
     plane       = "fincore-erp"
   }
 
-  template {
-    service_account = google_service_account.fincore_erp.email
-    timeout         = "30s"
+  plain_env_vars = merge(
+    {
+      ENVIRONMENT         = var.environment
+      OTEL_SERVICE_NAME   = "zerotrust-fincore-erp"
+      GCP_KMS_KEY_VERSION = local.kms_key_version_id
+    },
+    var.otlp_endpoint != "" ? { OTLP_ENDPOINT = var.otlp_endpoint } : {}
+  )
+}
 
-    scaling {
-      min_instance_count = 0
-      max_instance_count = 2
-    }
+resource "google_cloud_run_v2_service_iam_member" "workforce_invokes_fincore_erp" {
+  project  = var.gcp_project_id
+  location = var.gcp_region
+  name     = module.fincore_erp.service_name
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${module.cloud_run_lab.service_account_email}"
+}
 
-    containers {
-      image = local.resolved_fincore_erp_image
+moved {
+  from = google_service_account.fincore_erp
+  to   = module.fincore_erp.google_service_account.this
+}
 
-      ports {
-        container_port = 8080
-      }
+moved {
+  from = google_cloud_run_v2_service.fincore_erp
+  to   = module.fincore_erp.google_cloud_run_v2_service.this
+}
 
-      resources {
-        limits = {
-          cpu    = "1"
-          memory = "256Mi"
-        }
-        cpu_idle          = true
-        startup_cpu_boost = true
-      }
+moved {
+  from = google_service_account_iam_member.deployer_act_as_fincore_erp
+  to   = module.fincore_erp.google_service_account_iam_member.deployer_act_as
+}
 
-      startup_probe {
-        http_get {
-          path = "/healthz"
-          port = 8080
-        }
-        initial_delay_seconds = 0
-        timeout_seconds       = 3
-        period_seconds        = 5
-        failure_threshold     = 10
-      }
-
-      env {
-        name  = "ENVIRONMENT"
-        value = var.environment
-      }
-      env {
-        name  = "OTEL_SERVICE_NAME"
-        value = "zerotrust-fincore-erp"
-      }
-      env {
-        name  = "GCP_KMS_KEY_VERSION"
-        value = local.kms_key_version_id
-      }
-
-      dynamic "env" {
-        for_each = var.otlp_endpoint != "" ? [var.otlp_endpoint] : []
-        content {
-          name  = "OTLP_ENDPOINT"
-          value = env.value
-        }
-      }
-    }
-  }
-
-  lifecycle {
-    ignore_changes = [
-      template[0].containers[0].image,
-    ]
-  }
+moved {
+  from = google_cloud_run_v2_service_iam_member.deployer_run_developer_fincore_erp
+  to   = module.fincore_erp.google_cloud_run_v2_service_iam_member.deployer_run_developer
 }
 
 # ==============================================================================
 # Plane 2 · Identity, PAM & Break-Glass BFF (zerotrust-lab-workforce-identity)
 # ==============================================================================
 module "cloud_run_lab" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-lab?ref=v1.1.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-lab?ref=v1.2.0"
 
   gcp_project_id                 = var.gcp_project_id
   gcp_region                     = var.gcp_region
@@ -196,7 +205,7 @@ module "cloud_run_lab" {
       GCP_PROJECT_ID      = var.gcp_project_id
       GCP_REGION          = var.gcp_region
       GCP_KMS_KEY_VERSION = local.kms_key_version_id
-      FINCORE_ERP_URL     = google_cloud_run_v2_service.fincore_erp.uri
+      FINCORE_ERP_URL     = module.fincore_erp.service_uri
       R2_WORM_BUCKET      = cloudflare_r2_bucket.worm_backups.name
       R2_ACCOUNT_ID       = var.cloudflare_account_id
     },
@@ -215,60 +224,17 @@ module "cloud_run_lab" {
   )
 }
 
-# IAM: ONLY zerotrust-lab-workforce-identity SA can invoke zerotrust-fincore-erp.
-resource "google_cloud_run_v2_service_iam_member" "workforce_invokes_fincore_erp" {
-  project  = var.gcp_project_id
-  location = var.gcp_region
-  name     = google_cloud_run_v2_service.fincore_erp.name
-  role     = "roles/run.invoker"
-  member   = "serviceAccount:${module.cloud_run_lab.service_account_email}"
-}
-
-# IAM: Keyless GCP Cloud KMS signing for 15m JIT JWTs & CAEP SETs.
-resource "google_kms_crypto_key_iam_member" "workforce_kms_signer" {
-  crypto_key_id = google_kms_crypto_key.jit_caep_signer.id
-  role          = "roles/cloudkms.signerVerifier"
-  member        = "serviceAccount:${module.cloud_run_lab.service_account_email}"
-}
-
-resource "google_kms_crypto_key_iam_member" "workforce_kms_pubkey_viewer" {
-  crypto_key_id = google_kms_crypto_key.jit_caep_signer.id
-  role          = "roles/cloudkms.publicKeyViewer"
-  member        = "serviceAccount:${module.cloud_run_lab.service_account_email}"
-}
-
-# The ERP reads the public key of the JIT signing key itself (read access to this key only).
-resource "google_kms_crypto_key_iam_member" "fincore_kms_pubkey_viewer" {
-  crypto_key_id = google_kms_crypto_key.jit_caep_signer.id
-  role          = "roles/cloudkms.publicKeyViewer"
-  member        = "serviceAccount:${google_service_account.fincore_erp.email}"
-}
-
 # Firestore Native 1h TTL for CAEP revocations
-resource "google_firestore_field" "caep_revocations_ttl" {
-  project    = var.gcp_project_id
-  database   = "(default)"
-  collection = "caep_revocations"
-  field      = "expireAt"
+module "caep_revocations_ttl" {
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/firestore-ttl?ref=v1.2.0"
 
-  ttl_config {}
+  gcp_project_id = var.gcp_project_id
+  collection     = "caep_revocations"
 }
 
-# Scoped Deployer IAM for GitHub Actions CI/CD (zerotrust-fincore-erp)
-resource "google_service_account_iam_member" "deployer_act_as_fincore_erp" {
-  count              = var.deployer_service_account_email != "" ? 1 : 0
-  service_account_id = google_service_account.fincore_erp.name
-  role               = "roles/iam.serviceAccountUser"
-  member             = "serviceAccount:${var.deployer_service_account_email}"
-}
-
-resource "google_cloud_run_v2_service_iam_member" "deployer_run_developer_fincore_erp" {
-  count    = var.deployer_service_account_email != "" ? 1 : 0
-  project  = var.gcp_project_id
-  location = var.gcp_region
-  name     = google_cloud_run_v2_service.fincore_erp.name
-  role     = "roles/run.developer"
-  member   = "serviceAccount:${var.deployer_service_account_email}"
+moved {
+  from = google_firestore_field.caep_revocations_ttl
+  to   = module.caep_revocations_ttl.google_firestore_field.this
 }
 
 # ==============================================================================
