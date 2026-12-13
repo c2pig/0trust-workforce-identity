@@ -8,6 +8,8 @@ import { startWorkforceTour } from '../guided/workforceTour.ts';
 import { WORKFORCE_MISSIONS, type WorkforceStep } from '../guided/workforceMissions.ts';
 import {
   RoleSwitcherBar,
+  SegmentedControl,
+  WorkbenchHeader,
   XRayTelemetryDrawer,
   useVerifiedUser,
   type ObservabilitySpan,
@@ -590,64 +592,46 @@ export const WorkforceIdentityPage: React.FC = () => {
   const showSec = viewMode === 'split' || viewMode === 'control-plane';
 
   return (
-    <div className="wf-shell">
-      <header className="wf-topbar">
-        <div className="wf-topbar-left">
-          <a
-            href="/"
-            style={{
-              fontSize: 'var(--text-xs)',
-              fontWeight: 700,
-              color: 'var(--text-secondary)',
-              textDecoration: 'none'
-            }}
-          >
-            ← Workbenches
-          </a>
-          <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700 }}>
-            IT &amp; Identity · Just-in-time admin access
-          </span>
-        </div>
-
-        <div className="wf-topbar-right">
-          <GuidedModeSwitch mode={guided.mode} onChange={guided.setMode} onTour={() => startWorkforceTour(guided.mode)} />
-          {guided.mode === 'free' && (
-          <div className="wf-segmented" role="group" aria-label="Layout Mode">
-            <button
-              type="button"
-              className={`wf-segmented-btn ${viewMode === 'split' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('split')}
-            >
-              <Columns2 size={13} />
-              <span>Split View</span>
-            </button>
-            <button
-              type="button"
-              className={`wf-segmented-btn ${viewMode === 'ops' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('ops')}
-            >
-              <Monitor size={13} />
-              <span>FinCore &amp; SRE Only</span>
-            </button>
-            <button
-              type="button"
-              className={`wf-segmented-btn ${viewMode === 'control-plane' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('control-plane')}
-            >
-              <Shield size={13} />
-              <span>Control Plane Only</span>
-            </button>
-          </div>
-          )}
-
-          {guided.mode === 'free' && (
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleReset}>
-              <RotateCcw size={13} />
-              <span>Reset</span>
-            </button>
-          )}
-        </div>
-      </header>
+    <div className="wb-shell">
+      <WorkbenchHeader
+        title="IT & Identity · Just-in-time admin access"
+        icon={<Shield size={18} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />}
+        backHref="/"
+        backLabel="All Labs"
+        actions={
+          <>
+            <GuidedModeSwitch
+              mode={guided.mode}
+              onChange={guided.setMode}
+              onTour={() => startWorkforceTour(guided.mode)}
+            />
+            {guided.mode === 'self-drive' && (
+              <>
+                <SegmentedControl<ViewMode>
+                  className="wb-desktop-only"
+                  ariaLabel="Layout Mode"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  options={[
+                    { id: 'split', label: 'Split View', icon: <Columns2 size={14} /> },
+                    { id: 'ops', label: 'FinCore & SRE', icon: <Monitor size={14} /> },
+                    { id: 'control-plane', label: 'Control Plane', icon: <Shield size={14} /> }
+                  ]}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busy}
+                  onClick={handleReset}
+                >
+                  <RotateCcw size={13} />
+                  <span>Reset</span>
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {guided.mode === 'guided' ? (
         <GuidedMode
@@ -665,58 +649,57 @@ export const WorkforceIdentityPage: React.FC = () => {
           onLocate={guided.locate}
           onNextMission={guided.nextMission}
           onRestartMission={guided.restartMission}
-          onOpenFreeStyle={() => guided.setMode('free')}
+          onOpenSelfDrive={() => guided.setMode('self-drive')}
           onReplay={guided.replay}
         />
       ) : (
-      <>
-      <GuidedMissionCards missions={WORKFORCE_MISSIONS} earned={guided.earned} />
-      {guided.located && <GuidedLocatedBanner from={guided.located.from} onBack={() => guided.setMode('guided')} />}
+        <>
+          <GuidedMissionCards missions={WORKFORCE_MISSIONS} earned={guided.earned} onLocateStep={guided.locate} />
+          {guided.located && <GuidedLocatedBanner from={guided.located.from} onBack={() => guided.setMode('guided')} />}
 
-      <div className="wf-mobile-switcher">
-        <RoleSwitcherBar
-          seats={mobileSeats}
-          activeSeatId={mobileSeat}
-          onSelectSeat={setMobileSeat}
-          currentUserName={verifiedUser.name}
-          ariaLabel="Switch between FinCore & SRE Console and Okta ITP Control Plane"
-        />
-      </div>
+          <div className="wb-container wb-mobile-switcher">
+            <RoleSwitcherBar
+              seats={mobileSeats}
+              activeSeatId={mobileSeat}
+              onSelectSeat={setMobileSeat}
+              currentUserName={verifiedUser.name}
+              ariaLabel="Switch between FinCore & SRE Console and Okta ITP Control Plane"
+            />
+          </div>
 
-      <main className="wf-workspace">
-        <div className={`wf-split-grid ${viewMode !== 'split' ? 'is-single' : ''}`}>
-          {showOps && (
-            <div className={mobileSeat === 'fincore-sre' ? '' : 'hidden-mobile'}>
-              <FinCoreSrePane
-                state={state}
-                activeUserId={activeUserId}
-                busy={busy}
-                lastResponse={lastResponse}
-                onSelectUser={setActiveUserId}
-                onExecuteAction={handleExecuteAction}
-              />
+          <main className="wb-container wb-workspace">
+            <div className={viewMode === 'split' ? 'wb-split-grid' : 'wb-single-grid'}>
+              {showOps && (
+                <div className={mobileSeat === 'fincore-sre' ? '' : 'wb-hidden-mobile'}>
+                  <FinCoreSrePane
+                    state={state}
+                    activeUserId={activeUserId}
+                    busy={busy}
+                    lastResponse={lastResponse}
+                    onSelectUser={setActiveUserId}
+                    onExecuteAction={handleExecuteAction}
+                  />
+                </div>
+              )}
+
+              {showSec && (
+                <div className={mobileSeat === 'okta-itp-vault' ? '' : 'wb-hidden-mobile'}>
+                  <OktaItpControlPlane
+                    state={state}
+                    secConsultantName={secConsultantName}
+                    activeTab={controlTab}
+                    busy={busy}
+                    onChangeTab={setControlTab}
+                    onInspectEvent={setInspectedEvent}
+                    onUpdatePolicies={handleUpdatePolicies}
+                    onTriggerCaepLogout={handleTriggerCaepLogout}
+                    onCustodian2WebAuthn={handleCustodian2WebAuthn}
+                  />
+                </div>
+              )}
             </div>
-          )}
-
-          {showSec && (
-            <div className={mobileSeat === 'okta-itp-vault' ? '' : 'hidden-mobile'}>
-              <OktaItpControlPlane
-                state={state}
-                secConsultantName={secConsultantName}
-                activeTab={controlTab}
-                busy={busy}
-                onChangeTab={setControlTab}
-                onInspectEvent={setInspectedEvent}
-                onUpdatePolicies={handleUpdatePolicies}
-                onTriggerCaepLogout={handleTriggerCaepLogout}
-                onCustodian2WebAuthn={handleCustodian2WebAuthn}
-              />
-            </div>
-          )}
-        </div>
-      </main>
-
-      </>
+          </main>
+        </>
       )}
 
       <ForensicDrawer

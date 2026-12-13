@@ -33,25 +33,25 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
   const actions = WORKFORCE_ACTIONS.filter((a) => a.userId === activeUserId);
 
   return (
-    <section className="wf-pane" aria-label="FinCore Treasury ERP and SRE Failover Task Screen">
-      <div className="wf-pane-header wf-pane-header--ops">
+    <section className="wb-pane" aria-label="FinCore Treasury ERP and SRE Failover Task Screen">
+      <div className="wb-pane-header wb-pane-header--ops">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Briefcase size={16} />
+          <Briefcase size={18} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
           <div>
-            <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)' }}>
+            <div className="wb-pane-title">
               FinCore Treasury ERP &amp; SRE Failover Console
             </div>
-            <div style={{ fontSize: '11px', opacity: 0.85 }}>
+            <div className="wb-pane-subtitle">
               Op/Eng Task Screen · Emits Good &amp; Bad Workforce/SRE Events
             </div>
           </div>
         </div>
-        <StatusBadge tone={scimUser.caepRevoked ? 'blocked' : 'allowed'} size="sm">
+        <StatusBadge tone={scimUser.caepRevoked ? 'blocked' : 'allowed'} size="sm" dot>
           {scimUser.caepRevoked ? 'Session Revoked (CAEP)' : `${scimUser.sessionLocation}`}
         </StatusBadge>
       </div>
 
-      <div className="wf-pane-body">
+      <div className="wb-pane-body">
         {/* Persona Switcher */}
         <div>
           <div
@@ -87,7 +87,7 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
                       </StatusBadge>
                     )}
                   </div>
-                  <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{u.role}</span>
+                  <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>{u.role}</span>
                 </button>
               );
             })}
@@ -110,7 +110,7 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <UserCheck size={14} style={{ color: '#2563eb' }} />
+            <UserCheck size={14} style={{ color: 'var(--accent-primary)' }} />
             <span style={{ fontWeight: 'var(--weight-semibold)' }}>{activeUser.email}</span>
             <span style={{ color: 'var(--text-secondary)' }}>· {activeUser.department}</span>
           </div>
@@ -168,7 +168,7 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
                     {MISSION_TAG_NAME[action.missionHint]}
                   </StatusBadge>
                 </div>
-                <span style={{ fontSize: '11px', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+                <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                   {action.description}
                 </span>
                 <div
@@ -177,9 +177,9 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
-                    fontSize: '11px',
+                    fontSize: 'var(--text-xs)',
                     fontWeight: 'var(--weight-semibold)',
-                    color: '#2563eb'
+                    color: 'var(--accent-primary)'
                   }}
                 >
                   <Play size={11} />
@@ -193,20 +193,20 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
         {/* Live Outcome Card */}
         <div
           style={{
-            padding: '10px 12px',
+            padding: '12px 14px',
             borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-subtle)',
-            backgroundColor: '#0f172a',
-            color: '#e2e8f0',
+            border: '1px solid var(--border-code)',
+            backgroundColor: 'var(--bg-code)',
+            color: 'var(--text-code)',
             fontFamily: 'var(--font-mono)',
-            fontSize: '11.5px',
+            fontSize: 'var(--text-xs)',
             display: 'flex',
             flexDirection: 'column',
             gap: 6
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <span style={{ color: '#94a3b8', fontWeight: 700 }}>LAST EXECUTION RESPONSE</span>
+            <span style={{ color: 'var(--text-code-muted)', fontWeight: 700 }}>LAST EXECUTION RESPONSE</span>
             {lastResponse ? (
               <StatusBadge
                 tone={
@@ -222,13 +222,13 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
                 {lastResponse.httpStatus} {lastResponse.outcomeCode}
               </StatusBadge>
             ) : (
-              <span style={{ color: '#64748b' }}>Ready</span>
+              <span style={{ color: 'var(--text-code-muted)' }}>Ready</span>
             )}
           </div>
           {lastResponse ? (
             <>
-              <div style={{ color: '#f8fafc' }}>{lastResponse.message}</div>
-              <div style={{ color: '#94a3b8', fontSize: '10.5px', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ color: 'var(--text-code)' }}>{lastResponse.message}</div>
+              <div style={{ color: 'var(--text-code-muted)', fontSize: 'var(--text-2xs)', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 <span>actor={lastResponse.event.userName}</span>
                 <span>loc={lastResponse.event.location}</span>
                 {lastResponse.event.kmsKid && <span>kms={lastResponse.event.kmsKid}</span>}
@@ -240,7 +240,7 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
               </div>
             </>
           ) : (
-            <div style={{ color: '#94a3b8' }}>
+            <div style={{ color: 'var(--text-code-muted)' }}>
               Select an action above to emit live telemetry to Okta System Log / ITP.
             </div>
           )}
@@ -250,11 +250,11 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
           <div
             style={{
-              padding: '8px 10px',
+              padding: '10px 12px',
               borderRadius: 'var(--radius-md)',
               border: '1px solid var(--border-subtle)',
               backgroundColor: 'var(--bg-canvas)',
-              fontSize: '11px'
+              fontSize: 'var(--text-xs)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, marginBottom: 3 }}>
@@ -267,11 +267,11 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
           </div>
           <div
             style={{
-              padding: '8px 10px',
+              padding: '10px 12px',
               borderRadius: 'var(--radius-md)',
               border: '1px solid var(--border-subtle)',
               backgroundColor: 'var(--bg-canvas)',
-              fontSize: '11px'
+              fontSize: 'var(--text-xs)'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, marginBottom: 3 }}>

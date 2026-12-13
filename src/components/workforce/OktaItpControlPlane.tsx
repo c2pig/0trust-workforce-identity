@@ -90,30 +90,30 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
   ];
 
   return (
-    <section className="wf-pane" aria-label="Okta ITP and Break-Glass Control Plane">
-      <div className="wf-pane-header wf-pane-header--sec">
+    <section className="wb-pane" aria-label="Okta ITP and Break-Glass Control Plane">
+      <div className="wb-pane-header wb-pane-header--sec">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Shield size={16} />
+          <Shield size={18} style={{ color: 'var(--surface-header-sec-accent)', flexShrink: 0 }} />
           <div>
-            <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-bold)' }}>
+            <div className="wb-pane-title">
               Okta System Log / ITP &amp; 2-of-2 Break-Glass Vault
             </div>
-            <div style={{ fontSize: '11px', opacity: 0.85 }}>
+            <div className="wb-pane-subtitle">
               {secConsultantName} · Security Role Control Plane
             </div>
           </div>
         </div>
-        <StatusBadge tone="allowed" size="sm">
-          Zero Self-Triggers
+        <StatusBadge tone="neutral" size="sm">
+          Read-Only Triggers
         </StatusBadge>
       </div>
 
-      <div className="wf-tabs" role="tablist">
+      <div className="wb-tabs wf-tabs" role="tablist">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'itp-log'}
-          className={`wf-tab-btn ${activeTab === 'itp-log' ? 'is-active' : ''}`}
+          className={`wb-tab ${activeTab === 'itp-log' ? 'is-active' : ''}`}
           onClick={() => onChangeTab('itp-log')}
         >
           <Activity size={13} />
@@ -123,7 +123,7 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
           type="button"
           role="tab"
           aria-selected={activeTab === 'policies'}
-          className={`wf-tab-btn ${activeTab === 'policies' ? 'is-active' : ''}`}
+          className={`wb-tab ${activeTab === 'policies' ? 'is-active' : ''}`}
           onClick={() => onChangeTab('policies')}
         >
           <Sliders size={13} />
@@ -133,7 +133,7 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
           type="button"
           role="tab"
           aria-selected={activeTab === 'break-glass'}
-          className={`wf-tab-btn ${activeTab === 'break-glass' ? 'is-active' : ''}`}
+          className={`wb-tab ${activeTab === 'break-glass' ? 'is-active' : ''}`}
           onClick={() => onChangeTab('break-glass')}
         >
           <Lock size={13} />
@@ -143,7 +143,7 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
           type="button"
           role="tab"
           aria-selected={activeTab === 'scim-caep'}
-          className={`wf-tab-btn ${activeTab === 'scim-caep' ? 'is-active' : ''}`}
+          className={`wb-tab ${activeTab === 'scim-caep' ? 'is-active' : ''}`}
           onClick={() => onChangeTab('scim-caep')}
         >
           <Users size={13} />
@@ -151,7 +151,7 @@ export const OktaItpControlPlane: React.FC<OktaItpControlPlaneProps> = ({
         </button>
       </div>
 
-      <div className="wf-pane-body">
+      <div className="wb-pane-body">
         {activeTab === 'itp-log' && (
           <>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
