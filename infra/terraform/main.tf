@@ -15,7 +15,7 @@ locals {
 # Edge Access + 0trust-lab-router (lab.0trust.dev/workforce-identity).
 # ==============================================================================
 module "workforce_identity_pages" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloudflare-pages-lab?ref=v1.2.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloudflare-pages-lab?ref=v1.2.1"
 
   cloudflare_account_id = var.cloudflare_account_id
   cloudflare_zone_id    = var.cloudflare_zone_id
@@ -35,7 +35,7 @@ module "workforce_identity_pages" {
 # Signs 15m JIT elevation JWTs & OpenID CAEP session-revoked SETs.
 # ==============================================================================
 module "kms_signer" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/kms-signer?ref=v1.2.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/kms-signer?ref=v1.2.1"
 
   gcp_project_id = var.gcp_project_id
   gcp_region     = var.gcp_region
@@ -128,7 +128,7 @@ resource "cloudflare_r2_bucket_lock" "worm_backups" {
 # IAM-locked EXCLUSIVELY to sa-lab-workforce-identity (NO allUsers).
 # ==============================================================================
 module "fincore_erp" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-service?ref=v1.2.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-service?ref=v1.2.1"
 
   gcp_project_id                 = var.gcp_project_id
   gcp_region                     = var.gcp_region
@@ -188,7 +188,7 @@ moved {
 # Plane 2 · Identity, PAM & Break-Glass BFF (zerotrust-lab-workforce-identity)
 # ==============================================================================
 module "cloud_run_lab" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-lab?ref=v1.2.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-lab?ref=v1.2.1"
 
   gcp_project_id                 = var.gcp_project_id
   gcp_region                     = var.gcp_region
@@ -226,7 +226,7 @@ module "cloud_run_lab" {
 
 # Firestore Native 1h TTL for CAEP revocations
 module "caep_revocations_ttl" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/firestore-ttl?ref=v1.2.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/firestore-ttl?ref=v1.2.1"
 
   gcp_project_id = var.gcp_project_id
   collection     = "caep_revocations"
