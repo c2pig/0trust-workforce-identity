@@ -1,7 +1,7 @@
 import { MISSION_TAG_NAME } from '../../guided/workforceMissions.ts';
 import React from 'react';
 import { Briefcase, HardDrive, KeyRound, Play, ShieldAlert, ShieldCheck, UserCheck } from 'lucide-react';
-import { StatusBadge } from '@c2pig/lab-shell';
+import { StatusBadge, SurfaceCard } from '@c2pig/lab-shell';
 import {
   WORKFORCE_ACTIONS,
   WORKFORCE_USERS,
@@ -247,42 +247,32 @@ export const FinCoreSrePane: React.FC<FinCoreSrePaneProps> = ({
         </div>
 
         {/* Active Break-Glass & R2 Summary */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-          <div
-            style={{
-              padding: '10px 12px',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-subtle)',
-              backgroundColor: 'var(--bg-canvas)',
-              fontSize: 'var(--text-xs)'
-            }}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+          <SurfaceCard
+            title={
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)' }}>
+                <HardDrive size={14} />
+                <span>R2 Backup Snapshot</span>
+              </span>
+            }
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, marginBottom: 3 }}>
-              <HardDrive size={13} />
-              <span>R2 Backup Snapshot</span>
-            </div>
-            <div style={{ color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
               Mode: <strong>{state.r2Worm.objectLockMode}</strong> · RPO: <strong>{state.r2Worm.rpoMinutes}m</strong>
             </div>
-          </div>
-          <div
-            style={{
-              padding: '10px 12px',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-subtle)',
-              backgroundColor: 'var(--bg-canvas)',
-              fontSize: 'var(--text-xs)'
-            }}
+          </SurfaceCard>
+          <SurfaceCard
+            title={
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)' }}>
+                <KeyRound size={14} />
+                <span>2-of-2 Break-Glass</span>
+              </span>
+            }
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, marginBottom: 3 }}>
-              <KeyRound size={13} />
-              <span>2-of-2 Break-Glass</span>
-            </div>
-            <div style={{ color: 'var(--text-secondary)' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>
               SRE 1/2: <strong>{state.breakGlass.custodian1Signed ? 'Signed' : 'Pending'}</strong> · CISO 2/2:{' '}
               <strong>{state.breakGlass.custodian2Signed ? 'FIDO2 Verified' : 'Pending'}</strong>
             </div>
-          </div>
+          </SurfaceCard>
         </div>
       </div>
     </section>
