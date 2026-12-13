@@ -2,7 +2,7 @@
   "name": "0trust-workforce-identity",
   "private": true,
   "version": "1.0.0",
-  "description": "0trust.dev Workbench 2 \u2014 Workforce Identity, Zero Standing Privilege & Break-Glass Continuity",
+  "description": "0trust.dev Workbench 2 — Workforce Identity, Zero Standing Privilege & Break-Glass Continuity",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n web,api \"npm run dev:web\" \"npm run dev:api\"",
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@c2pig/lab-contracts": "^0.1.0",
-    "@c2pig/lab-runtime": "^0.4.2",
+    "@c2pig/lab-runtime": "^0.4.4",
     "@c2pig/lab-shell": "^0.2.2",
     "@simplewebauthn/server": "^13.1.2",
     "driver.js": "^1.14.0",
@@ -29,6 +29,7 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.49.0",
     "@types/node": "^26.6.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
@@ -37,7 +38,6 @@
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11",
-    "@playwright/test": "^1.49.0"
+    "vite": "^5.4.11"
   }
 }
