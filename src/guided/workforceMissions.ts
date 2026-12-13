@@ -9,14 +9,14 @@ import type { GuidedMissionBase, GuidedStepBase } from './shell/guidedTypes.ts';
 
 export type ControlTab = 'itp-log' | 'policies' | 'break-glass' | 'scim-caep';
 
-/** What the single "do this next" button does. The page runs it through the same API calls as Free-style. */
+/** What the single "do this next" button does. The page runs it through the same API calls as Self-drive. */
 export type WorkforceRun =
   | { type: 'policy'; patch: Partial<WorkforcePolicies> }
   | { type: 'action'; actionId: WorkforceActionId; userId: WorkforceUserId }
   | { type: 'caep'; userId: WorkforceUserId; reason: string }
   | { type: 'fido2' };
 
-/** Where the working control lives in Free-style. */
+/** Where the working control lives in Self-drive. */
 export type WorkforceLocate = { pane: 'ops'; userId: WorkforceUserId } | { pane: 'control-plane'; tab: ControlTab };
 
 export interface WorkforceStep extends GuidedStepBase {

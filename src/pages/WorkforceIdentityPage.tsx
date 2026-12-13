@@ -625,7 +625,7 @@ export const WorkforceIdentityPage: React.FC = () => {
                   onClick={handleReset}
                 >
                   <RotateCcw size={13} />
-                  <span>Reset</span>
+                  <span>Reset Session</span>
                 </button>
               </>
             )}
